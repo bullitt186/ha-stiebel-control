@@ -1,11 +1,8 @@
 {
-  "description": "Required topics for WPL-A 07 230 Premium with HSBC 300 cool (CAN B, 50 kbps, integrated WPM4). Verified on hardware 2026-11-23 (read-only, 120 s smoke window and 300 s baseline on firmware built from this branch). Derived from signal_requests_wpla7.h: only signals polled every 30 s or every minute, so they appear inside the 120 s smoke window. The WPL-A does not answer the MWh energy counters of the base table, so the energy sums, the COP values and MANAGER/WW_ECO are excluded from the common baseline. MANAGER/PROGRAMMSCHALTER appeared only after the first 120 s of the 300 s baseline and is excluded for the same reason.",
+  "description": "Required topics for WPL-A 07 230 Premium with HSBC 300 cool (CAN B, 50 kbps, integrated WPM4). Verified on hardware 2026-11-23 (read-only, 120 s smoke window and 300 s baseline on firmware built from this branch). Derived from signal_requests_wpla7.h: only signals polled every 30 s or every minute, so they appear inside the 120 s smoke window. The WPL-A does not answer the MWh energy counters of the base table, so the energy sums, the COP values and MANAGER/WW_ECO are excluded from the common baseline. MANAGER/PROGRAMMSCHALTER appeared only after the first 120 s of the 300 s baseline and is excluded for the same reason. Counter topics (HEIZMODUL_WPL energy sums, runtimes, calculated/wpl9_*) and the COP topics were added with the wpmDisplayCounters profile flag (#119 PR 3); they are derived from the WPL9 manifest and the unit tests and are not yet confirmed in a hardware smoke window.",
   "excluded_common_topics": [
     "{root}/MANAGER/WW_ECO/state",
     "{root}/MANAGER/PROGRAMMSCHALTER/state",
-    "{root}/calculated/cop_gesamt/state",
-    "{root}/calculated/cop_heiz/state",
-    "{root}/calculated/cop_ww/state",
     "{root}/HEIZMODUL/EL_AUFNAHMELEISTUNG_HEIZ_SUM_MWH/state",
     "{root}/HEIZMODUL/EL_AUFNAHMELEISTUNG_WW_SUM_MWH/state",
     "{root}/HEIZMODUL/WAERMEERTRAG_HEIZ_SUM_MWH/state",
@@ -25,6 +22,24 @@
     "{root}/HEIZMODUL_WPL/RUECKLAUFISTTEMP/state",
     "{root}/HEIZMODUL_WPL/HEISSGAS_TEMP/state",
     "{root}/HEIZMODUL_WPL/ANZEIGE_NIEDERDRUCK/state",
-    "{root}/HEIZMODUL_WPL/EXV_OEFFNUNGSGRAD/state"
+    "{root}/HEIZMODUL_WPL/EXV_OEFFNUNGSGRAD/state",
+    "{root}/HEIZMODUL_WPL/LAUFZEIT_VD_HEIZEN/state",
+    "{root}/HEIZMODUL_WPL/LAUFZEIT_VD_WW/state",
+    "{root}/HEIZMODUL_WPL/LAUFZEIT_VD_ABTAUEN/state",
+    "{root}/HEIZMODUL_WPL/EL_AUFNAHMELEISTUNG_HEIZ_SUM_MWH/state",
+    "{root}/HEIZMODUL_WPL/EL_AUFNAHMELEISTUNG_WW_SUM_MWH/state",
+    "{root}/calculated/wpl9_energie_heiz_total_kwh/state",
+    "{root}/calculated/wpl9_energie_ww_total_kwh/state",
+    "{root}/calculated/wpl9_energie_heiz_tag_kwh/state",
+    "{root}/calculated/wpl9_energie_ww_tag_kwh/state",
+    "{root}/calculated/wpl9_verdichter_starts_gesamt/state",
+    "{root}/HEIZMODUL_WPL/WAERMEERTRAG_HEIZ_SUM_MWH/state",
+    "{root}/HEIZMODUL_WPL/WAERMEERTRAG_WW_SUM_MWH/state",
+    "{root}/calculated/wpl9_waerme_heiz_total_kwh/state",
+    "{root}/calculated/wpl9_waerme_ww_total_kwh/state",
+    "{root}/calculated/wpl9_waerme_heiz_tag_kwh/state",
+    "{root}/calculated/wpl9_waerme_ww_tag_kwh/state",
+    "{root}/calculated/wpl9_nhz_heiz_total_kwh/state",
+    "{root}/calculated/wpl9_nhz_ww_total_kwh/state"
   ]
 }

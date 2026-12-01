@@ -46,6 +46,13 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions: [Sem
   10–15 s (`mqtt_client: No PING_RESP, disconnected`) after a short receive stall on WiFi, while the
   broker and other clients on the same access point stayed connected. A real outage of the ESP now
   shows as `offline` in Home Assistant after about 90 s instead of about 22 s.
+- `wpla7` reads the WPM display counters (`wpmDisplayCounters`, `HA_HAS_WPM_DISPLAY_COUNTERS`) from
+  HEIZMODUL_WPL (0x514), as `wpl9` does since #113: energy totals and day values, NHZ heat, compressor
+  runtimes (0x4efb, 0x4efd, 0x4f06, whole hours) and the lifetime compressor starts (0x4ef0/0x4ef1). The
+  WPL-A 07 answers the energy registers on 0x500 and 0x514 with identical values; 0x514 is used for both
+  models. Evidence: display check 2026-11-20 and 2026-11-22, live read of all 25 members 2026-11-28 (#119).
+  The NHZ part is not checked on this unit: its NHZ heat meters stay at 0. The `wpl9` mode labels
+  (`wpmProgramLabels`) are not enabled for `wpla7`, which keeps the WPM3 names.
 
 ### Removed
 
@@ -113,6 +120,15 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions: [Sem
   it cannot reconstruct an already lost historical fraction. See
   [WPL9 counter migration](docs/WPL9_COUNTER_MIGRATION.md) for source mappings,
   retained-config cleanup, reboot evidence and remaining hardware checks.
+
+### Upgrade notes — WPL-A 07 (`wpla7`) display counters
+
+- The energy total/day sensors of `wpla7` use the `stiebel_calculated_wpl9_*` unique IDs and
+  `<device_name>/calculated/wpl9_*` topics (the names are shared with `wpl9`). New entities: NHZ totals,
+  compressor runtimes, lifetime compressor starts. Raw `EL_*`/`WAERMEERTRAG_*` inputs move from
+  HEIZMODUL (0x500) to HEIZMODUL_WPL (0x514). COP uses NHZ heat on both sides (with NHZ at 0 the formula
+  reduces to heat / electricity). Check Energy dashboard and `utility_meter` sources, and remove obsolete retained discovery
+  configs as described in [WPL9 counter migration](docs/WPL9_COUNTER_MIGRATION.md).
 
 ### Upgrade notes — OTA migration, stage 1
 

@@ -273,8 +273,8 @@ mosquitto_pub -h BROKER -u USER -P PASS -t "heatingpump/republish_discoveries" -
 
 ## COP and booster energy
 
-For models other than WPL9, COP = (heat yield + 2WE yield) / electrical consumption, per DHW, heating and total.
-WPL9 adds NHZ heat to both the thermal and electrical sides (resistance heater,
+For models without the WPM display counters (all except WPL9 and WPL-A 07), COP = (heat yield + 2WE yield) / electrical consumption, per DHW, heating and total.
+WPL9 and WPL-A 07 add NHZ heat to both the thermal and electrical sides (resistance heater,
 electrical energy approximated by thermal yield), requiring complete NHZ inputs;
 see [WPL9 counter migration](WPL9_COUNTER_MIGRATION.md) for the boundary and validation limits.
 `WAERMEERTRAG_2WE_*` is the second heat source, i.e. the electric booster (NHZ/DHC);
