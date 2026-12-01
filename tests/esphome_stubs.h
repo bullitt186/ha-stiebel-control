@@ -51,7 +51,11 @@ inline FakeCanBus& fake_can() { static FakeCanBus b; return b; }
 
 // ── MQTT stub ────────────────────────────────────────────────────────────────
 struct FakeMqttClient {
-    struct Published { std::string topic; std::string payload; bool retained = false; };
+    struct Published {
+        std::string topic;
+        std::string payload;
+        bool retained = false;
+    };
     std::vector<Published> messages;
     // Overloads for const char* and std::string topics (ha-stiebel-control.h uses both)
     // Like the real client: refused (false) while disconnected or when failing

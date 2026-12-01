@@ -31,36 +31,44 @@
 
 #ifdef HA_CAN_DEBUG_true
 
-static constexpr unsigned long RAW_TIMEOUT_MS = 1000;      // answer to a read request
-static constexpr unsigned long RAW_ACK_WINDOW_MS = 1000;   // window for an ack frame after a write
+static constexpr unsigned long RAW_TIMEOUT_MS = 1000;     // answer to a read request
+static constexpr unsigned long RAW_ACK_WINDOW_MS = 1000;  // window for an ack frame after a write
 
-enum class RawPhase : uint8_t { NONE, READ, ACK, READBACK };
+enum class RawPhase : uint8_t { NONE,
+                                READ,
+                                ACK,
+                                READBACK };
 
 struct RawOp {
     RawPhase phase = RawPhase::NONE;
-    uint32_t target = 0;                 // CAN id of the member asked
+    uint32_t target = 0;  // CAN id of the member asked
     uint16_t index = 0;
-    uint8_t sw = ELSTER_SWITCH_VALUE;    // read: switch byte of the request
-    uint16_t value = 0;                  // write only
-    unsigned long sentMs = 0;            // start of the current phase
-    int ackType = -1;                    // write: msg_type of the first ack frame (2..5)
+    uint8_t sw = ELSTER_SWITCH_VALUE;  // read: switch byte of the request
+    uint16_t value = 0;                // write only
+    unsigned long sentMs = 0;          // start of the current phase
+    int ackType = -1;                  // write: msg_type of the first ack frame (2..5)
 };
 static RawOp rawOp;
 
 inline bool rawOpActive() { return rawOp.phase != RawPhase::NONE; }
 
 inline const char* rawSwitchName(uint8_t sw) {
-    return sw == ELSTER_SWITCH_MIN ? "f8" : sw == ELSTER_SWITCH_MAX ? "f9" : "fa";
+    return sw == ELSTER_SWITCH_MIN ? "f8" : sw == ELSTER_SWITCH_MAX ? "f9"
+                                                                    : "fa";
 }
 
 // "fa", "f8" or "f9" (any case) into sw
 inline bool rawParseSwitch(const std::string& tok, uint8_t& sw) {
     std::string lower = tok;
     for (char& c : lower) c = static_cast<char>(tolower(static_cast<unsigned char>(c)));
-    if (lower == "fa") sw = ELSTER_SWITCH_VALUE;
-    else if (lower == "f8") sw = ELSTER_SWITCH_MIN;
-    else if (lower == "f9") sw = ELSTER_SWITCH_MAX;
-    else return false;
+    if (lower == "fa")
+        sw = ELSTER_SWITCH_VALUE;
+    else if (lower == "f8")
+        sw = ELSTER_SWITCH_MIN;
+    else if (lower == "f9")
+        sw = ELSTER_SWITCH_MAX;
+    else
+        return false;
     return true;
 }
 
@@ -119,8 +127,10 @@ static void rawPublishWrite(uint32_t target, uint16_t index, uint16_t value, con
 static void rawFinishWrite(uint16_t readback, bool hasReadback) {
     const bool valueSeen = hasReadback && readback != 0x8000;
     const char* status;
-    if (valueSeen) status = (readback == rawOp.value) ? "verified" : "mismatch";
-    else status = rawOp.ackType >= 0 ? "timeout" : "no_ack";
+    if (valueSeen)
+        status = (readback == rawOp.value) ? "verified" : "mismatch";
+    else
+        status = rawOp.ackType >= 0 ? "timeout" : "no_ack";
     rawPublishWrite(rawOp.target, rawOp.index, rawOp.value, status, rawOp.ackType, valueSeen, readback);
     rawOp = RawOp{};
 }

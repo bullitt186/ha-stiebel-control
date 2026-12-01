@@ -46,16 +46,16 @@ static constexpr uint16_t SCAN_MEMBER_DEFAULT_INDEX = 0x000b;
 
 struct ScanState {
     bool active = false;
-    const CanMember* cm = nullptr;      // scanned member (&target for an unknown hex id); nullptr in members mode
+    const CanMember* cm = nullptr;  // scanned member (&target for an unknown hex id); nullptr in members mode
     bool table = true;
-    uint32_t begin = 0, pos = 0, end = 0;   // indices (table/range) or CAN ids (members)
+    uint32_t begin = 0, pos = 0, end = 0;  // indices (table/range) or CAN ids (members)
     unsigned long lastSend = 0, startMs = 0;
     uint16_t hits = 0;
-    uint8_t sw = ELSTER_SWITCH_VALUE;   // switch byte of the requests: fa, f8 or f9
-    bool members = false;               // members scan: pos is the CAN id to ask
+    uint8_t sw = ELSTER_SWITCH_VALUE;  // switch byte of the requests: fa, f8 or f9
+    bool members = false;              // members scan: pos is the CAN id to ask
     uint16_t memberIndex = SCAN_MEMBER_DEFAULT_INDEX;
-    char targetName[8] = {0};           // "0x7ff" of a hex id without table entry
-    CanMember target{nullptr, 0};       // set after the struct copy in startScan()
+    char targetName[8] = {0};      // "0x7ff" of a hex id without table entry
+    CanMember target{nullptr, 0};  // set after the struct copy in startScan()
 };
 static ScanState scanState;
 
@@ -80,7 +80,10 @@ inline std::vector<std::string> splitScanTokens(const std::string& s) {
     std::string cur;
     for (char c : s) {
         if (isspace(static_cast<unsigned char>(c))) {
-            if (!cur.empty()) { out.push_back(cur); cur.clear(); }
+            if (!cur.empty()) {
+                out.push_back(cur);
+                cur.clear();
+            }
         } else {
             cur.push_back(c);
         }
@@ -125,7 +128,7 @@ void stopScan(const char* state = "stopped") {
 // Payload "MEMBER|0xID [0xLO 0xHI] [fa|f8|f9]", see the header comment
 void startScan(const std::string& payload) {
     const std::vector<std::string> tok = splitScanTokens(payload);
-    const CanMember* member = nullptr;   // table member; nullptr for a hex id without table entry
+    const CanMember* member = nullptr;  // table member; nullptr for a hex id without table entry
     uint32_t targetId = 0;
     bool ok = !tok.empty();
     if (ok) {
@@ -141,14 +144,15 @@ void startScan(const std::string& payload) {
 
     uint8_t sw = ELSTER_SWITCH_VALUE;
     bool swGiven = false;
-    std::vector<uint32_t> nums;   // range LO HI, empty for the table
+    std::vector<uint32_t> nums;  // range LO HI, empty for the table
     for (size_t i = 1; ok && i < tok.size(); ++i) {
         std::string lower = tok[i];
         for (char& c : lower) c = static_cast<char>(tolower(static_cast<unsigned char>(c)));
         if (lower == "fa" || lower == "f8" || lower == "f9") {
             ok = !swGiven;
             swGiven = true;
-            sw = (lower == "fa") ? ELSTER_SWITCH_VALUE : (lower == "f8") ? ELSTER_SWITCH_MIN : ELSTER_SWITCH_MAX;
+            sw = (lower == "fa") ? ELSTER_SWITCH_VALUE : (lower == "f8") ? ELSTER_SWITCH_MIN
+                                                                         : ELSTER_SWITCH_MAX;
         } else {
             uint32_t v = 0;
             ok = parseScanHex(tok[i], 0xFFFF, v);
@@ -309,7 +313,8 @@ bool handleScanFrame(uint32_t canId, const std::vector<uint8_t>& msg) {
         const CanMember* decoded = nullptr;
         const ElsterIndex* ei = processCanMessage(frame, canId, value, &decoded);
         scanState.hits++;
-        const char* suffix = (sw == ELSTER_SWITCH_MIN) ? "/f8" : (sw == ELSTER_SWITCH_MAX) ? "/f9" : "";
+        const char* suffix = (sw == ELSTER_SWITCH_MIN) ? "/f8" : (sw == ELSTER_SWITCH_MAX) ? "/f9"
+                                                                                           : "";
         char topic[112], buf[128];
         snprintf(topic, sizeof(topic), HA_TOPIC_ROOT "/scan/%s/0x%04x%s", scanState.cm->Name, (unsigned)idx, suffix);
         snprintf(buf, sizeof(buf), "{\"name\":\"%s\",\"raw\":%u,\"value\":\"%s\"}",
