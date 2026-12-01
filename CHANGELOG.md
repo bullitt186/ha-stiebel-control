@@ -7,138 +7,157 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions: [Sem
 
 ## [Unreleased]
 
-### Added
-
-- New model `wpla7` (WPL-A 07, 1 heating circuit, CAN 50 kbps), contributed by bastard-GIT:
-  `wpla7.yaml`, the signal request table `signal_requests_wpla7.h`, and the CI compile target
-  `ci_heatingpump_wpla7.yaml`. Verified on a WPL-A 07 230 Premium. Types and units of 13 existing
-  rows and names of four former placeholder rows (0x02e2, 0x0a36, 0x0a37, 0x0a39) follow the display
-  check; they only apply to this model (#129). Operating mode names as on its display (the WPM3 set:
-  Programmierbetrieb, Komfortbetrieb, Eco-Modus, …). Model profile flag `dhwActualOnKesselCanb` for
-  the DHW actual temperature on `KESSEL_CANB` (#119).
-
-- Raw CAN frame stream for bus analysis (`can_debug.h`): `<root>/can_debug/set` `on`/`off` streams
-  every received and sent frame as JSON to `<root>/can_debug/frames`, state on
-  `<root>/can_debug/state`. Opt-in: built in only with substitution `can_debug: "true"` (default
-  `"false"`). When built in, off by default and after a restart. Works with TWAI and MCP2515; RAM is
-  allocated only while on, size via substitution `can_debug_queue_size` (default 256 frames). See
-  docs/CONFIGURATION.md "CAN frame stream".
-- Frame observers `canRxObserver`/`canTxObserver` in `can_io.h`: raw frames before any filter of
-  `processAndUpdate()` and after every `send_data()`. Used by `can_debug.h`; compiled in only with
-  `can_debug: "true"`, otherwise empty inline hooks.
-
-- Bus scan at any CAN id: `<root>/scan/start` with `MEMBER|0xID [0xLO 0xHI] [fa|f8|f9]` scans a table
-  member, a hex id or a hex range, with switch byte `fa`, `f8` or `f9`. Results per index and the status
-  are published under `<root>/scan/…`. See docs/CONFIGURATION.md "Bus analysis".
-- Members scan (`<root>/scan/members`, `can_debug: "true"`): asks every CAN id of a range for one index and
-  publishes the answers to `<root>/scan/members/0x<id>`.
-- Raw read (`<root>/raw/read`, `can_debug: "true"`): reads one index of one CAN id; the result goes to
-  `<root>/raw/result`.
-- Raw write (`<root>/raw/write`, opt-in): writes one index of any CAN id and reports `verified`,
-  `mismatch`, `timeout`, `no_ack` or `rejected`. Needs `can_debug: "true"` and substitution
-  `can_raw_write: "true"`. There is no whitelist: any MQTT client with broker access can then write any value
-  (design and rules in [ADR-0005](docs/adr/0005-bus-analysis-raw-access.md)).
-- Substitution `can_raw_write` (default `"false"`, needs `can_debug: "true"`) for the raw write.
-
 ### Changed
 
-- MQTT keepalive 15 s → 60 s. With 15 s the ESP dropped its MQTT connection about twice a day for
-  10–15 s (`mqtt_client: No PING_RESP, disconnected`) after a short receive stall on WiFi, while the
-  broker and other clients on the same access point stayed connected. A real outage of the ESP now
-  shows as `offline` in Home Assistant after about 90 s instead of about 22 s.
 - `wpla7` reads the WPM display counters (`wpmDisplayCounters`, `HA_HAS_WPM_DISPLAY_COUNTERS`) from
   HEIZMODUL_WPL (0x514), as `wpl9` does since #113: energy totals and day values, NHZ heat, compressor
   runtimes (0x4efb, 0x4efd, 0x4f06, whole hours) and the lifetime compressor starts (0x4ef0/0x4ef1). The
   WPL-A 07 answers the energy registers on 0x500 and 0x514 with identical values; 0x514 is used for both
-  models. Evidence: display check 2026-11-20 and 2026-11-22, live read of all 25 members 2026-11-28 (#119).
-  The NHZ part is not checked on this unit: its NHZ heat meters stay at 0. The `wpl9` mode labels
-  (`wpmProgramLabels`) are not enabled for `wpla7`, which keeps the WPM3 names.
+  models. Evidence: display check 2026-11-20 and 2026-11-22, live read of all 25 members 2026-11-28 and a
+  hardware smoke run of this change on 2026-12-01 (#119). The NHZ part is not checked on this unit: its
+  NHZ heat meters stay at 0. The `wpl9` mode labels (`wpmProgramLabels`) are not enabled for `wpla7`, which
+  keeps the WPM3 names.
 
-### Removed
+### Upgrade notes — WPL-A 07 (`wpla7`) display counters
 
-- The old Rust/Cargo reference material in `archive/` is deleted, so its outdated dependencies no
-  longer raise security alerts. It was not part of the ESPHome firmware or the Home Assistant
-  configuration; nothing changes for users. The last version is in tag `v2.8.0`.
+- The energy total/day sensors of `wpla7` use the `stiebel_calculated_wpl9_*` unique IDs and
+  `<device_name>/calculated/wpl9_*` topics (the names are shared with `wpl9`). The totals show the register
+  sum plus today's day value, as the display does. New entities: NHZ totals, compressor runtimes, lifetime
+  compressor starts. Raw `EL_*`/`WAERMEERTRAG_*` inputs move from HEIZMODUL (0x500) to HEIZMODUL_WPL
+  (0x514). COP uses NHZ heat on both sides (with NHZ at 0 the formula reduces to heat / electricity).
+  Check Energy dashboard and `utility_meter` sources, and remove obsolete retained discovery configs as
+  described in [WPL9 counter migration](docs/WPL9_COUNTER_MIGRATION.md).
 
-### Fixed
+## [2.9.0] — 2026-12-01
 
+This release adds the WPL-A 07 as a new model, corrects the WPL9 energy and runtime counters and
+its COP, and brings opt-in tools for CAN bus analysis. It fixes the short MQTT disconnects,
+"Abtauung läuft" on the TTL 33 and the fixed-value setpoint. It requires ESPHome 2026.9.0 or newer
+and is the first stage of the move to encrypted OTA. **WPL9 users: read the upgrade notes first**,
+eight energy sensors get new IDs.
+
+### Thank you
+
+- **@hawkeye80** (WPL9): moved the WPL9 counters to the source that matches the WPM display, made
+  the totals survive restarts and midnight, put the backup heater on both sides of the COP, and
+  checked it on a WPL 09 ACS over midnight rollovers and restarts
+  ([#112](https://github.com/bullitt186/ha-stiebel-control/issues/112),
+  [#113](https://github.com/bullitt186/ha-stiebel-control/pull/113)); prepared the first stage of
+  the OTA encryption migration ([#114](https://github.com/bullitt186/ha-stiebel-control/pull/114)).
+- **@bastard-GIT** (WPL-A 07): built the model `wpla7` and checked it on a WPL-A 07 230 Premium,
+  with the type and name corrections against its display
+  ([#128](https://github.com/bullitt186/ha-stiebel-control/pull/128),
+  [#129](https://github.com/bullitt186/ha-stiebel-control/issues/129)), and built the raw CAN frame
+  stream ([#138](https://github.com/bullitt186/ha-stiebel-control/pull/138)) and the bus analysis
+  tools ([#140](https://github.com/bullitt186/ha-stiebel-control/issues/140),
+  [#141](https://github.com/bullitt186/ha-stiebel-control/pull/141)).
+- **@SolderAndSyntax** (TTL 33): saw the defrost bit in `BETRIEBS_STATUS` during two defrosts
+  ([#136](https://github.com/bullitt186/ha-stiebel-control/issues/136)) and found and fixed the
+  byte-swapped `FESTWERT`, checked on a WPMW II
+  ([#135](https://github.com/bullitt186/ha-stiebel-control/pull/135)).
+
+### What's new
+
+**WPL-A 07 support.**
+
+- New model `wpla7` (WPL-A 07, 1 heating circuit, CAN 50 kbps): `wpla7.yaml`, the signal request
+  table `signal_requests_wpla7.h`, and the CI compile target `ci_heatingpump_wpla7.yaml`. Verified
+  on a WPL-A 07 230 Premium. Types and units of 13 existing rows and names of four former
+  placeholder rows (0x02e2, 0x0a36, 0x0a37, 0x0a39) follow the display check; they only apply to
+  this model (#129). Operating mode names as on its display (the WPM3 set: Programmierbetrieb,
+  Komfortbetrieb, Eco-Modus, …). Model profile flag `dhwActualOnKesselCanb` for the DHW actual
+  temperature on `KESSEL_CANB` (#119).
+
+**Bus analysis (#138, #141), all opt-in.**
+
+- Raw CAN frame stream (`can_debug.h`): `<root>/can_debug/set` `on`/`off` streams every received
+  and sent frame as JSON to `<root>/can_debug/frames`, state on `<root>/can_debug/state`. Built in
+  only with substitution `can_debug: "true"` (default `"false"`); when built in, off by default and
+  after a restart. Works with TWAI and MCP2515; RAM is allocated only while on, size via
+  `can_debug_queue_size` (default 256 frames).
+- Bus scan at any CAN id: `<root>/scan/start` with `MEMBER|0xID [0xLO 0xHI] [fa|f8|f9]` scans a
+  table member or a hex id over an index range, with switch byte `fa`, `f8` (minimum) or `f9`
+  (maximum).
+- Members scan (`<root>/scan/members`, `can_debug: "true"`): asks every CAN id of a range for one
+  index and publishes who answers to `<root>/scan/members/0x<id>`.
+- Raw read (`<root>/raw/read`, `can_debug: "true"`): reads one index of one CAN id; the result goes
+  to `<root>/raw/result`.
+- Raw write (`<root>/raw/write`): writes one index of any CAN id and reports `verified`,
+  `mismatch`, `timeout`, `no_ack` or `rejected`. Needs `can_debug: "true"` and the new substitution
+  `can_raw_write: "true"` (default `"false"`); `read_only: "true"` still blocks it. There is no
+  whitelist: with it, any MQTT client with broker access can write any value, so it is meant for
+  analysis builds ([ADR-0005](https://github.com/bullitt186/ha-stiebel-control/blob/main/docs/adr/0005-bus-analysis-raw-access.md)).
+- See docs/CONFIGURATION.md, "CAN frame stream" and "Bus analysis".
+
+**OTA migration, stage 1 (#114).**
+The new firmware offers encrypted OTA and still accepts your OTA password. See the upgrade notes.
+
+### Fixes
+
+- WPL9: the energy and runtime counters did not match the WPM display. They now come from
+  HEIZMODUL_WPL (0x514), with fresh high/low pairs, correct MWh carries at boot and under high
+  load, and daily resets after a missed midnight read. The cumulative COP includes the backup
+  heater (NHZ) on both sides, its electrical energy approximated by its heat (#112, #113).
+- WPL9: the combined totals and their folding state are saved before they are published, so a
+  restart no longer loses a held fraction. Unchanged data does not write flash.
+- WPL9: display runtime counters and the hardware lifetime compressor start count are published.
+- Short MQTT disconnects: the MQTT keepalive goes from 15 s to 60 s. With 15 s the ESP dropped its
+  MQTT connection about twice a day for 10–15 s (`mqtt_client: No PING_RESP, disconnected`) after a
+  short receive stall on WiFi, while the broker and other clients on the same access point stayed
+  connected. A real outage of the ESP now shows as `offline` in Home Assistant after about 90 s
+  instead of about 22 s.
 - TTL 33: "Abtauung läuft" never turned on, because the heat pump module answers
   `ZEITDAUER_LETZTE_ABTAUUNG` with the placeholder 255. On `ttl33` it now comes from KESSEL
   `BETRIEBS_STATUS` bit `0x0040`, which SolderAndSyntax saw set during two defrosts and not
   otherwise (#136).
 - `FESTWERT` (manager `0x01c0`, fixed-value setpoint) was decoded byte-swapped, so 40.5 °C showed
   as 38145. It is a tenths value like the other setpoints (checked on a WPMW II by SolderAndSyntax).
-- WPL9: pair fresh display counter replies from HEIZMODUL_WPL (0x514),
-  including boot-time MWh carries, high-load thermal yield and daily resets
-  after a missed midnight read. Include NHZ heat on both sides of cumulative
-  COP, approximating the resistance heater's electrical energy by its heat.
-- WPL9: preserve accepted combined totals and SUM/TAG folding state in NVS
-  before publishing changes, preventing a reboot from discarding a held
-  fractional total. Unchanged counter data does not write flash repeatedly.
-- WPL9: expose display runtime counters and the fresh paired hardware lifetime
-  start count; use separate model capabilities for counters and mode vocabulary.
 
-### Contributors
+### Under the hood
 
+- The old Rust/Cargo reference material in `archive/` is deleted, so its outdated dependencies no
+  longer raise security alerts. It was not part of the firmware; the last version is in tag
+  `v2.8.0`.
 - One setup for all coding agents and people ([repo-kit](https://github.com/bullitt186/repo-kit)):
-  `AGENTS.md` is the single instruction file (`CLAUDE.md` imports it, the Copilot file points to
-  it), `CONTRIBUTING.md` holds the Definition of Done that every pull request is reviewed
-  against, a pull request template, and architecture decision records in `docs/adr/`
-  (ADR-0002 model profiles, ADR-0003 module include order). The new `PR hygiene` check fails
-  when code changes come without a test or changelog change, or when an ADR or a Markdown link is
-  broken.
-- `tests/check_doc_paths.py` no longer cuts the leading dot of paths like `.github/...`.
-- repo-kit v2: `docs/SCOPE.md` says what the project is for and what it is not; feature
-  requests are built after the maintainer labels the issue `accepted`. A weekly security workflow
-  scans for secrets and reviews new dependencies, Dependabot updates the GitHub Actions weekly,
-  and releases follow the repo-kit release standard (release pull request, acceptance, then tag).
+  `AGENTS.md` is the single instruction file, `CONTRIBUTING.md` holds the Definition of Done,
+  a pull request template, architecture decision records in `docs/adr/` and `docs/SCOPE.md`.
+  The `PR hygiene` check fails when code changes come without a test or changelog change, or when
+  an ADR or a Markdown link is broken. Feature requests are built after the maintainer labels the
+  issue `accepted`; releases follow the repo-kit release standard.
 - CI lints the shell scripts with shellcheck and checks the format of changed C++ lines with
-  clang-format (`.clang-format`, `tests/check_format.py`, also in the agent stop hook). The Python
-  tools CI uses are pinned in `requirements-ci.txt`; Dependabot updates them and a weekly
-  osv-scanner run checks them and their dependencies for known vulnerabilities.
+  clang-format. The Python tools CI uses are pinned in `requirements-ci.txt` (now ESPHome
+  2026.11.0); Dependabot updates them and a weekly osv-scanner run checks them for known
+  vulnerabilities. A weekly security workflow scans for secrets and reviews new dependencies.
 
-### Upgrade notes — WPL9 counter correction
+### Upgrade notes
 
-- Eight energy total/day sensors get new `stiebel_calculated_wpl9_*` unique IDs
-  and `<device_name>/calculated/wpl9_*` topics: re-point Energy dashboard and
-  `utility_meter` sources explicitly. Old retained discovery configs can leave
-  orphaned entities; remove their exact config topics with empty retained MQTT
-  payloads, then remove the unused old entities after checking consumers.
-  Raw `EL_*`/`WAERMEERTRAG_*` inputs move from HEIZMODUL (0x500) to
-  HEIZMODUL_WPL (0x514); `LZ_VERD_1_HEIZBETRIEB` is removed and
-  `LZ_VERD_1_KUEHLBETRIEB` changes member. COP keeps its IDs but changes meaning
-  (NHZ on both sides and the corrected source), so existing COP statistics
-  cross an accounting boundary. No history is rewritten automatically.
-- WPL9 mode values 0x0200/0x0300/0x0400 are unchanged; the announced labels are
-  `Programmbetrieb` / `Komfortbetrieb` / `ECO-Betrieb`. Update HA select options
-  and state conditions. Legacy MQTT command labels `Automatik`, `Tagbetrieb`
-  and `Absenkbetrieb` remain accepted for one migration release. The exact
-  display vocabulary was transcribed by the owner on 2026-11-21, including
-  `Bereitschaftsbetrieb` and `Warmwasserbetrieb`; their former short MQTT
-  commands `Bereitschaft` and `Warmwasser` are accepted as migration aliases.
-- The new continuity record initializes from fresh inputs on first install;
-  it cannot reconstruct an already lost historical fraction. See
-  [WPL9 counter migration](docs/WPL9_COUNTER_MIGRATION.md) for source mappings,
-  retained-config cleanup, reboot evidence and remaining hardware checks.
+- **WPL9: eight energy sensors get new IDs.** The total/day energy sensors get new
+  `stiebel_calculated_wpl9_*` unique IDs and `<device_name>/calculated/wpl9_*` topics: re-point
+  Energy dashboard and `utility_meter` sources. Old retained discovery configs can leave orphaned
+  entities; remove their exact config topics with empty retained MQTT payloads, then remove the
+  unused old entities after checking consumers. Raw `EL_*`/`WAERMEERTRAG_*` inputs move from
+  HEIZMODUL (0x500) to HEIZMODUL_WPL (0x514); `LZ_VERD_1_HEIZBETRIEB` is removed and
+  `LZ_VERD_1_KUEHLBETRIEB` changes member. The COP sensors keep their IDs but change meaning (NHZ on
+  both sides, corrected source), so their long-term statistics show a step. No history is
+  rewritten. The continuity record starts from fresh inputs on first install. Details:
+  [WPL9 counter migration](https://github.com/bullitt186/ha-stiebel-control/blob/main/docs/WPL9_COUNTER_MIGRATION.md).
+- **WPL9: operating mode labels.** The bus values 0x0200/0x0300/0x0400 are unchanged; the labels
+  are now `Programmbetrieb` / `Komfortbetrieb` / `ECO-Betrieb`, as on the display. Update HA select
+  options and state conditions. The old MQTT command labels `Automatik`, `Tagbetrieb`,
+  `Absenkbetrieb`, `Bereitschaft` and `Warmwasser` are still accepted for this release.
+- **OTA migration, stage 1.** Requires ESPHome 2026.9.0 or newer; existing installations retain
+  `ota.password: !secret ota_password` and the same API encryption key. Build and install this
+  password-compatible stepping-stone with ESPHome 2026.9.x–2027.2.x and verify
+  `Encryption: offered, plaintext accepted`. A later release will require encrypted OTA; ESPHome
+  2027.3.0 removes the plaintext upload fallback. Complete stage 1 before upgrading the build tool.
+  See [the release-based migration guide](https://github.com/bullitt186/ha-stiebel-control/blob/main/docs/INSTALLATION.md#ota-encryption-migration).
+- Custom configs that list the firmware headers in `esphome: includes:` themselves, instead of
+  using `common.yaml`, must add `wpl9_observed_counters.h`, `can_debug.h`, `can_raw.h` and
+  `wpm_display_counters.h`.
 
-### Upgrade notes — WPL-A 07 (`wpla7`) display counters
+Full changelog: [CHANGELOG.md](https://github.com/bullitt186/ha-stiebel-control/blob/main/CHANGELOG.md)
 
-- The energy total/day sensors of `wpla7` use the `stiebel_calculated_wpl9_*` unique IDs and
-  `<device_name>/calculated/wpl9_*` topics (the names are shared with `wpl9`). New entities: NHZ totals,
-  compressor runtimes, lifetime compressor starts. Raw `EL_*`/`WAERMEERTRAG_*` inputs move from
-  HEIZMODUL (0x500) to HEIZMODUL_WPL (0x514). COP uses NHZ heat on both sides (with NHZ at 0 the formula
-  reduces to heat / electricity). Check Energy dashboard and `utility_meter` sources, and remove obsolete retained discovery
-  configs as described in [WPL9 counter migration](docs/WPL9_COUNTER_MIGRATION.md).
-
-### Upgrade notes — OTA migration, stage 1
-
-- Requires ESPHome 2026.9.0 or newer; existing installations retain
-  `ota.password: !secret ota_password` and the same API encryption key. Build
-  and install this password-compatible stepping-stone with ESPHome
-  2026.9.x–2027.2.x and verify `Encryption: offered, plaintext accepted`.
-  A later release will require encrypted OTA; ESPHome 2027.3.0 removes the
-  plaintext upload fallback. Complete stage 1 before upgrading the build tool.
-  See [the release-based migration guide](docs/INSTALLATION.md#ota-encryption-migration).
+---
 
 ## [2.8.0] — 2026-11-21
 
