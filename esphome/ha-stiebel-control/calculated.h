@@ -27,6 +27,11 @@
 #include "mqtt_publish.h"
 #include "discovery.h"
 #include "request_manager.h"
+#include "wpl9_observed_counters.h"
+
+// Separate corrected energy identities: old histories have a different baseline.
+#define ENERGY_CALC_ID(suffix)    (kModel.wpmDisplayCounters ? "stiebel_calculated_wpl9_" suffix : "stiebel_calculated_" suffix)
+#define ENERGY_CALC_TOPIC(suffix) (kModel.wpmDisplayCounters ? HA_TOPIC_ROOT "/calculated/wpl9_" suffix "/state" : HA_TOPIC_ROOT "/calculated/" suffix "/state")
 
 static const CalculatedSensorConfig calculatedSensors[] = {
     // Date sensor
@@ -50,23 +55,23 @@ static const CalculatedSensorConfig calculatedSensors[] = {
      "binary_sensor", "running", "", "", "mdi:engine", "on", "off", "", true},
 
     // CAN bus diagnostic sensors (TWAI / ESP32-S3; silently inactive on MCP2515 builds)
-    {"stiebel_calculated_can_tec",        LNAME_CALC_CAN_TEC,        HA_TOPIC_ROOT "/calculated/can_tec/state",
+    {"stiebel_calculated_can_tec", LNAME_CALC_CAN_TEC, HA_TOPIC_ROOT "/calculated/can_tec/state",
      "sensor", "", "", "measurement", "mdi:alert-network", "", "", "diagnostic", false},
-    {"stiebel_calculated_can_rec",        LNAME_CALC_CAN_REC,        HA_TOPIC_ROOT "/calculated/can_rec/state",
+    {"stiebel_calculated_can_rec", LNAME_CALC_CAN_REC, HA_TOPIC_ROOT "/calculated/can_rec/state",
      "sensor", "", "", "measurement", "mdi:alert-network-outline", "", "", "diagnostic", false},
     {"stiebel_calculated_can_bus_errors", LNAME_CALC_CAN_BUS_ERRORS, HA_TOPIC_ROOT "/calculated/can_bus_errors/state",
      "sensor", "", "", "total_increasing", "mdi:network-off", "", "", "diagnostic", false},
-    {"stiebel_calculated_can_state",      LNAME_CALC_CAN_STATE,      HA_TOPIC_ROOT "/calculated/can_state/state",
+    {"stiebel_calculated_can_state", LNAME_CALC_CAN_STATE, HA_TOPIC_ROOT "/calculated/can_state/state",
      "sensor", "", "", "", "mdi:can", "", "", "diagnostic", false},
 
     // Kombinierte Energie-Gesamtwerte (MWh*1000 + kWh), zusaetzlich zu den Einzelwerten
-    {"stiebel_calculated_energie_heiz_total_kwh", LNAME_CALC_ENERGIE_HEIZ_TOTAL_KWH, HA_TOPIC_ROOT "/calculated/energie_heiz_total_kwh/state",
+    {ENERGY_CALC_ID("energie_heiz_total_kwh"), LNAME_CALC_ENERGIE_HEIZ_TOTAL_KWH, ENERGY_CALC_TOPIC("energie_heiz_total_kwh"),
      "sensor", "energy", "kWh", "total_increasing", "mdi:flash", "", "", "", true, true},
-    {"stiebel_calculated_energie_ww_total_kwh", LNAME_CALC_ENERGIE_WW_TOTAL_KWH, HA_TOPIC_ROOT "/calculated/energie_ww_total_kwh/state",
+    {ENERGY_CALC_ID("energie_ww_total_kwh"), LNAME_CALC_ENERGIE_WW_TOTAL_KWH, ENERGY_CALC_TOPIC("energie_ww_total_kwh"),
      "sensor", "energy", "kWh", "total_increasing", "mdi:flash", "", "", "", true, true},
-    {"stiebel_calculated_waerme_heiz_total_kwh", LNAME_CALC_WAERME_HEIZ_TOTAL_KWH, HA_TOPIC_ROOT "/calculated/waerme_heiz_total_kwh/state",
+    {ENERGY_CALC_ID("waerme_heiz_total_kwh"), LNAME_CALC_WAERME_HEIZ_TOTAL_KWH, ENERGY_CALC_TOPIC("waerme_heiz_total_kwh"),
      "sensor", "energy", "kWh", "total_increasing", "mdi:fire", "", "", "", true, true},
-    {"stiebel_calculated_waerme_ww_total_kwh", LNAME_CALC_WAERME_WW_TOTAL_KWH, HA_TOPIC_ROOT "/calculated/waerme_ww_total_kwh/state",
+    {ENERGY_CALC_ID("waerme_ww_total_kwh"), LNAME_CALC_WAERME_WW_TOTAL_KWH, ENERGY_CALC_TOPIC("waerme_ww_total_kwh"),
      "sensor", "energy", "kWh", "total_increasing", "mdi:fire", "", "", "", true, true},
 
     // Aktuelle elektrische Leistung (W) — aus den feinen Tageszaehlern (EL_*_TAG_WH)
@@ -86,13 +91,13 @@ static const CalculatedSensorConfig calculatedSensors[] = {
     // zurueck; der Geraete-Gesamtzahler springt nur einmal pro Nacht. In HA ist
     // state_class total_increasing korrekt (Reset wird als Zaehlerneustart
     // behandelt) und als Basis fuer utility_meter (Tag/Monat/Jahr) geeignet.
-    {"stiebel_calculated_energie_heiz_tag_kwh", LNAME_CALC_ENERGIE_HEIZ_TAG_KWH, HA_TOPIC_ROOT "/calculated/energie_heiz_tag_kwh/state",
+    {ENERGY_CALC_ID("energie_heiz_tag_kwh"), LNAME_CALC_ENERGIE_HEIZ_TAG_KWH, ENERGY_CALC_TOPIC("energie_heiz_tag_kwh"),
      "sensor", "energy", "kWh", "total_increasing", "mdi:flash", "", "", "", true, true},
-    {"stiebel_calculated_energie_ww_tag_kwh", LNAME_CALC_ENERGIE_WW_TAG_KWH, HA_TOPIC_ROOT "/calculated/energie_ww_tag_kwh/state",
+    {ENERGY_CALC_ID("energie_ww_tag_kwh"), LNAME_CALC_ENERGIE_WW_TAG_KWH, ENERGY_CALC_TOPIC("energie_ww_tag_kwh"),
      "sensor", "energy", "kWh", "total_increasing", "mdi:flash", "", "", "", true, true},
-    {"stiebel_calculated_waerme_heiz_tag_kwh", LNAME_CALC_WAERME_HEIZ_TAG_KWH, HA_TOPIC_ROOT "/calculated/waerme_heiz_tag_kwh/state",
+    {ENERGY_CALC_ID("waerme_heiz_tag_kwh"), LNAME_CALC_WAERME_HEIZ_TAG_KWH, ENERGY_CALC_TOPIC("waerme_heiz_tag_kwh"),
      "sensor", "energy", "kWh", "total_increasing", "mdi:fire", "", "", "", true, true},
-    {"stiebel_calculated_waerme_ww_tag_kwh", LNAME_CALC_WAERME_WW_TAG_KWH, HA_TOPIC_ROOT "/calculated/waerme_ww_tag_kwh/state",
+    {ENERGY_CALC_ID("waerme_ww_tag_kwh"), LNAME_CALC_WAERME_WW_TAG_KWH, ENERGY_CALC_TOPIC("waerme_ww_tag_kwh"),
      "sensor", "energy", "kWh", "total_increasing", "mdi:fire", "", "", "", true, true},
 
     // Getrennte elektrische Leistung (W) aus den jeweiligen TAG_WH-Zaehlern.
@@ -118,11 +123,11 @@ static const CalculatedSensorConfig calculatedSensors[] = {
 
     // More CAN/MQTT diagnostics (#55). CAN values come from twai_get_status_info()
     // and stay silent on MCP2515 builds; the MQTT counter is published on both.
-    {"stiebel_calculated_can_rx_missed",  LNAME_CALC_CAN_RX_MISSED,  HA_TOPIC_ROOT "/calculated/can_rx_missed/state",
+    {"stiebel_calculated_can_rx_missed", LNAME_CALC_CAN_RX_MISSED, HA_TOPIC_ROOT "/calculated/can_rx_missed/state",
      "sensor", "", "", "total_increasing", "mdi:message-alert-outline", "", "", "diagnostic", false, true},
     {"stiebel_calculated_can_rx_overrun", LNAME_CALC_CAN_RX_OVERRUN, HA_TOPIC_ROOT "/calculated/can_rx_overrun/state",
      "sensor", "", "", "total_increasing", "mdi:message-alert", "", "", "diagnostic", false, true},
-    {"stiebel_calculated_can_rx_queue",   LNAME_CALC_CAN_RX_QUEUE,   HA_TOPIC_ROOT "/calculated/can_rx_queue/state",
+    {"stiebel_calculated_can_rx_queue", LNAME_CALC_CAN_RX_QUEUE, HA_TOPIC_ROOT "/calculated/can_rx_queue/state",
      "sensor", "", "", "measurement", "mdi:tray-full", "", "", "diagnostic", false, true},
     {"stiebel_calculated_mqtt_publish_failures", LNAME_CALC_MQTT_PUBLISH_FAILURES, HA_TOPIC_ROOT "/calculated/mqtt_publish_failures/state",
      "sensor", "", "", "total_increasing", "mdi:message-off-outline", "", "", "diagnostic", false, true},
@@ -146,7 +151,14 @@ static const CalculatedSensorConfig calculatedSensors[] = {
     {"stiebel_cop_heiz", LNAME_COP_HEIZ, HA_TOPIC_ROOT "/calculated/cop_heiz/state",
      "sensor", "", "", "measurement", "mdi:radiator", "", "", "", true, true, "cop_heiz"},
     {"stiebel_cop_gesamt", LNAME_COP_GESAMT, HA_TOPIC_ROOT "/calculated/cop_gesamt/state",
-     "sensor", "", "", "measurement", "mdi:chart-line", "", "", "", true, true, "cop_gesamt"}
+     "sensor", "", "", "measurement", "mdi:chart-line", "", "", "", true, true, "cop_gesamt"},
+    {"stiebel_calculated_wpl9_verdichter_starts_gesamt", LNAME_WPL9_STARTS,
+     HA_TOPIC_ROOT "/calculated/wpl9_verdichter_starts_gesamt/state",
+     "sensor", "", "", "total_increasing", "mdi:counter", "", "", "", true, true},
+    {ENERGY_CALC_ID("nhz_heiz_total_kwh"), LNAME_CALC_NHZ_HEAT, ENERGY_CALC_TOPIC("nhz_heiz_total_kwh"),
+     "sensor", "energy", "kWh", "total_increasing", "mdi:heating-coil", "", "", "", true, true},
+    {ENERGY_CALC_ID("nhz_ww_total_kwh"), LNAME_CALC_NHZ_DHW, ENERGY_CALC_TOPIC("nhz_ww_total_kwh"),
+     "sensor", "energy", "kWh", "total_increasing", "mdi:heating-coil", "", "", "", true, true},
 };
 
 static const size_t CALCULATED_SENSOR_COUNT = sizeof(calculatedSensors) / sizeof(CalculatedSensorConfig);
@@ -188,9 +200,14 @@ enum CalcIdx : size_t {
     CALC_IDX_COP_WW,
     CALC_IDX_COP_HEIZ,
     CALC_IDX_COP_GESAMT,
+    CALC_IDX_WPL9_LIFETIME_STARTS,
+    CALC_IDX_WPL9_NHZ_HEIZ,
+    CALC_IDX_WPL9_NHZ_WW,
     CALC_IDX_COUNT
 };
 static_assert(CALCULATED_SENSOR_COUNT == CALC_IDX_COUNT, "calculatedSensors and CalcIdx must have the same rows");
+static const CalculatedSensorConfig& wpl9LifetimeStartsSensor = calculatedSensors[CALC_IDX_WPL9_LIFETIME_STARTS];
+static Wpl9StartCounter wpl9StartCounter;
 
 // Publish all calculated sensor discoveries (used during startup and republish).
 // Rows marked onDemand need model-specific registers; they announce themselves on their
