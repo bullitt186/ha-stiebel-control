@@ -79,38 +79,45 @@ struct FakePreferenceStore {
     unsigned saves = 0, syncs = 0;
     std::map<uint32_t, std::vector<uint8_t>> committed, pending;
 };
-inline FakePreferenceStore& fake_preferences() { static FakePreferenceStore s; return s; }
+inline FakePreferenceStore& fake_preferences() {
+    static FakePreferenceStore s;
+    return s;
+}
 struct ESPPreferenceObject {
     uint32_t key = 0;
-    template<typename T> bool save(T* value) {
-        auto& s=fake_preferences();
+    template <typename T>
+    bool save(T* value) {
+        auto& s = fake_preferences();
         if (!s.enabled) return true;
         ++s.saves;
         if (s.failSave) return false;
-        const auto* data=reinterpret_cast<const uint8_t*>(value);
-        s.pending[key]=std::vector<uint8_t>(data,data+sizeof(T));
+        const auto* data = reinterpret_cast<const uint8_t*>(value);
+        s.pending[key] = std::vector<uint8_t>(data, data + sizeof(T));
         return true;
     }
-    template<typename T> bool load(T* value) {
-        auto& s=fake_preferences();
+    template <typename T>
+    bool load(T* value) {
+        auto& s = fake_preferences();
         if (!s.enabled) return false;
-        auto it=s.committed.find(key);
-        if (it==s.committed.end() || it->second.size()!=sizeof(T)) return false;
-        std::memcpy(value,it->second.data(),sizeof(T));return true;
+        auto it = s.committed.find(key);
+        if (it == s.committed.end() || it->second.size() != sizeof(T)) return false;
+        std::memcpy(value, it->second.data(), sizeof(T));
+        return true;
     }
 };
 struct ESPPreferences {
-    template<typename T>
+    template <typename T>
     ESPPreferenceObject make_preference(uint32_t key, bool /*flash*/) {
         return {key};
     }
     bool sync() {
-        auto& s=fake_preferences();
+        auto& s = fake_preferences();
         if (!s.enabled) return true;
         ++s.syncs;
         if (s.failSync) return false;
-        for (auto& p:s.pending) s.committed[p.first]=p.second;
-        s.pending.clear();return true;
+        for (auto& p : s.pending) s.committed[p.first] = p.second;
+        s.pending.clear();
+        return true;
     }
 };
 inline ESPPreferences* global_preferences_instance() {

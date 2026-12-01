@@ -210,8 +210,11 @@ TEST_CASE("time program command: range check, only changed periods are written",
 // ============================================================================
 
 static void mmResetEnergy() {
-    stableValue.clear(); pendingValue.clear(); pendingSince.clear();
-    wpmEnergyCheckpoint = {}; wpmEnergyCheckpointLoaded = true;
+    stableValue.clear();
+    pendingValue.clear();
+    pendingSince.clear();
+    wpmEnergyCheckpoint = {};
+    wpmEnergyCheckpointLoaded = true;
     wpl9EnergyPairs.clear();
     resetDiscoveryState();
     copEnergyValues.clear();
@@ -265,15 +268,16 @@ TEST_CASE("storeCOPEnergyValue: only numbers are stored", "[calc][energy]") {
 
 static void mmWpmInputs() {
     if (!kModel.wpmDisplayCounters) return;
-    for (const char* b : {"EL_AUFNAHMELEISTUNG_HEIZ","EL_AUFNAHMELEISTUNG_WW","WAERMEERTRAG_HEIZ","WAERMEERTRAG_WW",
-                          "WAERMEERTRAG_2WE_HEIZ","WAERMEERTRAG_2WE_WW"}) {
+    for (const char* b : {"EL_AUFNAHMELEISTUNG_HEIZ", "EL_AUFNAHMELEISTUNG_WW", "WAERMEERTRAG_HEIZ", "WAERMEERTRAG_WW",
+                          "WAERMEERTRAG_2WE_HEIZ", "WAERMEERTRAG_2WE_WW"}) {
         const std::string base(b);
-        if (!copEnergyValues.count(base+"_SUM_MWH")) continue;
-        if (!copEnergyValues.count(base+"_SUM_KWH")) copEnergyValues[base+"_SUM_KWH"]=0;
-        if (base.find("2WE")==std::string::npos) {
-            copEnergyValues[base+"_TAG_KWH"]=0; copEnergyValues[base+"_TAG_WH"]=0;
-            for (const char* suffix : {"_SUM_MWH","_SUM_KWH","_TAG_KWH","_TAG_WH"})
-                copEnergyByMember[std::string(energyMemberName())+"|"+base+suffix]=copEnergyValues[base+suffix];
+        if (!copEnergyValues.count(base + "_SUM_MWH")) continue;
+        if (!copEnergyValues.count(base + "_SUM_KWH")) copEnergyValues[base + "_SUM_KWH"] = 0;
+        if (base.find("2WE") == std::string::npos) {
+            copEnergyValues[base + "_TAG_KWH"] = 0;
+            copEnergyValues[base + "_TAG_WH"] = 0;
+            for (const char* suffix : {"_SUM_MWH", "_SUM_KWH", "_TAG_KWH", "_TAG_WH"})
+                copEnergyByMember[std::string(energyMemberName()) + "|" + base + suffix] = copEnergyValues[base + suffix];
         }
     }
 }
@@ -285,19 +289,22 @@ TEST_CASE("COP: (heat + booster heat) / electrical energy for DHW, heating and t
     storeCOPEnergyValue("WAERMEERTRAG_HEIZ_SUM_MWH", "9");
     storeCOPEnergyValue("WAERMEERTRAG_2WE_HEIZ_SUM_MWH", "1");
     storeCOPEnergyValue("EL_AUFNAHMELEISTUNG_HEIZ_SUM_MWH", "4");
-    mmWpmInputs(); updateCOPCalculations();
-    CHECK(mmPayload(kRoot + "/calculated/cop_ww/state") == (kModel.wpmDisplayCounters ? "1.33" : "2.00"));       // (3+1)/2
-    CHECK(mmPayload(kRoot + "/calculated/cop_heiz/state") == (kModel.wpmDisplayCounters ? "2.00" : "2.50"));     // (9+1)/4
-    CHECK(mmPayload(kRoot + "/calculated/cop_gesamt/state") == (kModel.wpmDisplayCounters ? "1.75" : "2.33"));   // (3+1+9+1)/(2+4)
+    mmWpmInputs();
+    updateCOPCalculations();
+    CHECK(mmPayload(kRoot + "/calculated/cop_ww/state") == (kModel.wpmDisplayCounters ? "1.33" : "2.00"));      // (3+1)/2
+    CHECK(mmPayload(kRoot + "/calculated/cop_heiz/state") == (kModel.wpmDisplayCounters ? "2.00" : "2.50"));    // (9+1)/4
+    CHECK(mmPayload(kRoot + "/calculated/cop_gesamt/state") == (kModel.wpmDisplayCounters ? "1.75" : "2.33"));  // (3+1+9+1)/(2+4)
     // configs on their kept discovery topics (calculated.h objectId), once
     for (const char* id : {"cop_ww", "cop_heiz", "cop_gesamt"})
         CHECK(mmCount("homeassistant/sensor/" + kRoot + "/" + id + "/config") == 1);
-    mmWpmInputs(); updateCOPCalculations();
+    mmWpmInputs();
+    updateCOPCalculations();
     CHECK(mmCount("homeassistant/sensor/" + kRoot + "/cop_ww/config") == 1);
     // a discovery republish sends them again
     copDiscoveryRepublish();
     discoveredCalculatedSensors.clear();
-    mmWpmInputs(); updateCOPCalculations();
+    mmWpmInputs();
+    updateCOPCalculations();
     CHECK(mmCount("homeassistant/sensor/" + kRoot + "/cop_ww/config") == 2);
     mmResetEnergy();
 }
@@ -310,10 +317,11 @@ TEST_CASE("COP: no value without electrical energy or a missing register", "[cal
     storeCOPEnergyValue("WAERMEERTRAG_HEIZ_SUM_MWH", "9");
     storeCOPEnergyValue("WAERMEERTRAG_2WE_HEIZ_SUM_MWH", "1");
     storeCOPEnergyValue("EL_AUFNAHMELEISTUNG_HEIZ_SUM_MWH", "4");
-    mmWpmInputs(); updateCOPCalculations();
+    mmWpmInputs();
+    updateCOPCalculations();
     CHECK(mmPayload(kRoot + "/calculated/cop_ww/state") == (kModel.wpmDisplayCounters ? "4.00" : "<none>"));
     CHECK(mmPayload(kRoot + "/calculated/cop_heiz/state") == (kModel.wpmDisplayCounters ? "2.00" : "2.50"));
-    CHECK(mmPayload(kRoot + "/calculated/cop_gesamt/state") == (kModel.wpmDisplayCounters ? "2.33" : "3.50"));   // 14 / (0+4)
+    CHECK(mmPayload(kRoot + "/calculated/cop_gesamt/state") == (kModel.wpmDisplayCounters ? "2.33" : "3.50"));  // 14 / (0+4)
 
     mmResetEnergy();
     storeCOPEnergyValue("WAERMEERTRAG_WW_SUM_MWH", "3");                  // 2WE_WW missing
@@ -321,7 +329,8 @@ TEST_CASE("COP: no value without electrical energy or a missing register", "[cal
     storeCOPEnergyValue("WAERMEERTRAG_HEIZ_SUM_MWH", "9");
     storeCOPEnergyValue("WAERMEERTRAG_2WE_HEIZ_SUM_MWH", "1");
     storeCOPEnergyValue("EL_AUFNAHMELEISTUNG_HEIZ_SUM_MWH", "0");
-    mmWpmInputs(); updateCOPCalculations();
+    mmWpmInputs();
+    updateCOPCalculations();
     CHECK(mmPayload(kRoot + "/calculated/cop_ww/state") == (kModel.wpmDisplayCounters ? "unknown" : "<none>"));
     CHECK(mmPayload(kRoot + "/calculated/cop_heiz/state") == (kModel.wpmDisplayCounters ? "10.00" : "<none>"));
     CHECK(mmPayload(kRoot + "/calculated/cop_gesamt/state") == (kModel.wpmDisplayCounters ? "unknown" : "<none>"));
@@ -341,7 +350,8 @@ TEST_CASE("COP: the kWh remainder (0..999) is added to the whole MWh", "[calc][e
     storeCOPEnergyValue("WAERMEERTRAG_2WE_HEIZ_SUM_MWH", "0");
     storeCOPEnergyValue("EL_AUFNAHMELEISTUNG_HEIZ_SUM_MWH", "5");
     storeCOPEnergyValue("EL_AUFNAHMELEISTUNG_HEIZ_SUM_KWH", "125");
-    mmWpmInputs(); updateCOPCalculations();
+    mmWpmInputs();
+    updateCOPCalculations();
     CHECK(mmPayload(kRoot + "/calculated/cop_ww/state") == "3.03");     // 42.629 / 14.075
     CHECK(mmPayload(kRoot + "/calculated/cop_heiz/state") == "4.00");   // 20.5 / 5.125
     // out-of-range remainders (0x8000 marker, 1000) do not count
@@ -351,7 +361,7 @@ TEST_CASE("COP: the kWh remainder (0..999) is added to the whole MWh", "[calc][e
         mmWpmInputs();
         if (kModel.wpmDisplayCounters) copEnergyValues.erase("EL_AUFNAHMELEISTUNG_HEIZ_SUM_KWH");
         updateCOPCalculations();
-        CHECK(mmPayload(kRoot + "/calculated/cop_heiz/state") == (kModel.wpmDisplayCounters ? "unknown" : "4.10"));   // 20.5 / 5
+        CHECK(mmPayload(kRoot + "/calculated/cop_heiz/state") == (kModel.wpmDisplayCounters ? "unknown" : "4.10"));  // 20.5 / 5
     }
     mmResetEnergy();
 }
@@ -457,13 +467,13 @@ TEST_CASE("combined total: MWh*1000 + kWh on models without day counters", "[cal
     CHECK(mmField(cfg, "device_class") == "energy");
     CHECK(mmField(cfg, "unit_of_measurement") == "kWh");
     CHECK(mmField(cfg, "state_class") == "total_increasing");
-    CHECK(mmCount(std::string(ENERGY_CALC_TOPIC("energie_ww_total_kwh"))) == 0);   // WW registers unknown
+    CHECK(mmCount(std::string(ENERGY_CALC_TOPIC("energie_ww_total_kwh"))) == 0);  // WW registers unknown
 
     // once a day counter base exists, the device SUM alone is not used
     mqtt_client_instance().clear();
     resetStateCache();
     energyBase.v[0] = 24000.0f;
-    if (kModel.wpmDisplayCounters) copEnergyByMember.clear(); // no current-boot day parts
+    if (kModel.wpmDisplayCounters) copEnergyByMember.clear();  // no current-boot day parts
     publishCombinedEnergySensors();
     CHECK(mmCount(std::string(ENERGY_CALC_TOPIC("energie_heiz_total_kwh"))) == 0);
     mmResetEnergy();
@@ -911,14 +921,14 @@ TEST_CASE("updateSensor: a total_increasing counter keeps its last state on -255
     resetStateCache();
     const ElsterIndex* ei = GetElsterIndex("EL_AUFNAHMELEISTUNG_HEIZ_TAG_KWH");
     REQUIRE(ei != nullptr);
-    const auto& energyCm=CanMembers[kModel.wpmDisplayCounters ? cm_heizmodul_wpl : cm_heizmodul];
+    const auto& energyCm = CanMembers[kModel.wpmDisplayCounters ? cm_heizmodul_wpl : cm_heizmodul];
     const std::string topic = kRoot + "/" + energyCm.Name + "/EL_AUFNAHMELEISTUNG_HEIZ_TAG_KWH/state";
     updateSensor(energyCm, ei, "12");
     REQUIRE(mmPayload(topic) == "12");
     updateSensor(energyCm, ei, "-255");
     CHECK(mmPayload(topic) == "12");
     CHECK(mmCount(topic) == 1);
-    updateSensor(energyCm, ei, "13");   // a real value goes through again
+    updateSensor(energyCm, ei, "13");  // a real value goes through again
     CHECK(mmPayload(topic) == "13");
     resetDiscoveryState();
     resetStateCache();

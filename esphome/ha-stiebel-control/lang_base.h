@@ -246,11 +246,11 @@
 #define LNAME_OPT_NOTBETRIEB                   "Notbetrieb"
 #ifdef HA_HAS_WPM_PROGRAM_LABELS
 // Protocol option labels must match BetriebsartList (including English UI).
-#define LNAME_OPT_BEREITSCHAFT                 "Bereitschaftsbetrieb"
-#define LNAME_OPT_AUTOMATIK                    "Programmbetrieb"
-#define LNAME_OPT_TAGBETRIEB                   "Komfortbetrieb"
-#define LNAME_OPT_ABSENKBETRIEB                "ECO-Betrieb"
-#define LNAME_OPT_WARMWASSER                   "Warmwasserbetrieb"
+#define LNAME_OPT_BEREITSCHAFT  "Bereitschaftsbetrieb"
+#define LNAME_OPT_AUTOMATIK     "Programmbetrieb"
+#define LNAME_OPT_TAGBETRIEB    "Komfortbetrieb"
+#define LNAME_OPT_ABSENKBETRIEB "ECO-Betrieb"
+#define LNAME_OPT_WARMWASSER    "Warmwasserbetrieb"
 #elif defined(HA_CONTROLLER_WPM3)
 // WPL 10 AC + WPM3 operating mode names (differ from the old WPM2 naming)
 #define LNAME_OPT_BEREITSCHAFT                 "Bereitschaftsbetrieb"
@@ -289,4 +289,4 @@
 #define LNAME_WPL9_STARTS "Verdichterstarts gesamt (WPM)"
 
 #define LNAME_CALC_NHZ_HEAT "NHZ Heizen gesamt (WPM)"
-#define LNAME_CALC_NHZ_DHW "NHZ Warmwasser gesamt (WPM)"
+#define LNAME_CALC_NHZ_DHW  "NHZ Warmwasser gesamt (WPM)"

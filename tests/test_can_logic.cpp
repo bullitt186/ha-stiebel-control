@@ -376,7 +376,10 @@ TEST_CASE("updateCOPCalculations: cop_ww includes SUM_KWH remainder (WPL13E)", "
     updateCOPCalculations();
     bool found = false;
     for (auto& m : mqtt_client_instance().messages)
-        if (m.topic.find("cop_ww") != std::string::npos) { CHECK(m.payload == (kModel.wpmDisplayCounters ? "unknown" : "3.03")); found = true; }  // 42.629/14.075
+        if (m.topic.find("cop_ww") != std::string::npos) {
+            CHECK(m.payload == (kModel.wpmDisplayCounters ? "unknown" : "3.03"));
+            found = true;
+        }  // 42.629/14.075
     CHECK(found);
     for (const char* k : {"WAERMEERTRAG_WW_SUM_KWH", "EL_AUFNAHMELEISTUNG_WW_SUM_KWH",
                           "WAERMEERTRAG_HEIZ_SUM_KWH", "EL_AUFNAHMELEISTUNG_HEIZ_SUM_KWH"})
@@ -393,7 +396,8 @@ TEST_CASE("updateCOPCalculations: waits for all SUM_KWH remainders", "[can]") {
     for (auto& m : mqtt_client_instance().messages) {
         if (kModel.wpmDisplayCounters) {
             if (m.topic == "heatingpump/calculated/cop_ww/state") CHECK(m.payload == "unknown");
-        } else CHECK(m.topic.find("cop_ww/state") == std::string::npos);
+        } else
+            CHECK(m.topic.find("cop_ww/state") == std::string::npos);
     }
     copEnergyValues.erase("EL_AUFNAHMELEISTUNG_WW_SUM_KWH");
 }
@@ -408,7 +412,8 @@ TEST_CASE("updateCOPCalculations: skips cop_ww when el divisor is 0", "[can]") {
     for (auto& m : mqtt_client_instance().messages) {
         if (kModel.wpmDisplayCounters) {
             if (m.topic == "heatingpump/calculated/cop_ww/state") CHECK(m.payload == "unknown");
-        } else CHECK(m.topic.find("cop_ww") == std::string::npos);
+        } else
+            CHECK(m.topic.find("cop_ww") == std::string::npos);
     }
 }
 TEST_CASE("updateCOPCalculations: publishes cop_heiz when all Heiz values present", "[can]") {
@@ -2610,7 +2615,7 @@ TEST_CASE("paced writes: values compare as encoded on the bus", "[sgready]") {
 
 TEST_CASE("SG Ready boost baseline is the setpoint read from the manager (#85)", "[sgready]") {
     resetDiscoveryState();
-    if (kModel.canBDhwRoutes) return;   // WPL9 and WPL-A 07 read the setpoints on CAN-B
+    if (kModel.canBDhwRoutes) return;              // WPL9 and WPL-A 07 read the setpoints on CAN-B
     applySgReadyState(2);                          // no boost active from an earlier test
     pacedWriteCount = 0;
     updateSensor(CanMembers[cm_manager], GetElsterIndex("EINSTELL_SPEICHERSOLLTEMP"), "50.0");

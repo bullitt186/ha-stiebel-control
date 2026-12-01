@@ -390,7 +390,7 @@ void updateSensor(const CanMember &cm, const ElsterIndex *ei, const std::string 
             }
             break;
         }
-        
+
         case hash("WAERMEERTRAG_2WE_WW_SUM_KWH"):
         case hash("WAERMEERTRAG_2WE_HEIZ_SUM_KWH"):
             if (kModel.wpmDisplayCounters) storeWpmDisplayEnergy(cm, signalName, value);

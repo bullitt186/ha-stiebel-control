@@ -3,12 +3,12 @@
 static void wpmTestUpdate(const CanMember& cm, const ElsterIndex* ei, const std::string& value) {
     updateSensor(cm, ei, value);
     const std::string n(ei->Name);
-    if (n.size() > 8 && n.substr(n.size()-8) == "_SUM_KWH") {
-        const std::string key=n.substr(0,n.size()-4);
-        auto it=wpl9EnergyPairs.find(key);
-        if (it!=wpl9EnergyPairs.end() && !it->second.haveLast && it->second.bootCandidate) {
-            updateSensor(cm,GetElsterIndex((key+"_MWH").c_str()),std::to_string((unsigned)it->second.high));
-            updateSensor(cm,ei,value);
+    if (n.size() > 8 && n.substr(n.size() - 8) == "_SUM_KWH") {
+        const std::string key = n.substr(0, n.size() - 4);
+        auto it = wpl9EnergyPairs.find(key);
+        if (it != wpl9EnergyPairs.end() && !it->second.haveLast && it->second.bootCandidate) {
+            updateSensor(cm, GetElsterIndex((key + "_MWH").c_str()), std::to_string((unsigned)it->second.high));
+            updateSensor(cm, ei, value);
         }
     }
 }
@@ -61,20 +61,26 @@ TEST_CASE("WPL9 lifetime counter rejects invalid parts and handles clock wrap", 
 }
 
 TEST_CASE("WPL9 counter CAN replies announce a hardware total and republish it", "[wpl9-counters][can]") {
-    stableValue.clear(); pendingValue.clear(); pendingSince.clear();
-    wpmEnergyCheckpoint = {}; wpmEnergyCheckpointLoaded = true;
+    stableValue.clear();
+    pendingValue.clear();
+    pendingSince.clear();
+    wpmEnergyCheckpoint = {};
+    wpmEnergyCheckpointLoaded = true;
     resetDiscoveryState();
     wpl9StartCounter = {};
     fake_millis() = 1000;
     fake_can().sent.clear();
     // Observed long-index reply: 8 thousands and 941 remainder.
-    processAndUpdate(0x514, {0xd2,0x00,0xfa,0x4e,0xf0,0x00,0x08});
+    processAndUpdate(0x514, {0xd2, 0x00, 0xfa, 0x4e, 0xf0, 0x00, 0x08});
     REQUIRE(fake_can().sent.size() == 1);
-    CHECK(fake_can().sent[0] == std::vector<uint8_t>{0xa1,0x14,0xfa,0x4e,0xf1,0,0});
-    processAndUpdate(0x514, {0xd2,0x00,0xfa,0x4e,0xf1,0x03,0xad});
+    CHECK(fake_can().sent[0] == std::vector<uint8_t>{0xa1, 0x14, 0xfa, 0x4e, 0xf1, 0, 0});
+    processAndUpdate(0x514, {0xd2, 0x00, 0xfa, 0x4e, 0xf1, 0x03, 0xad});
     bool found = false;
     for (auto& m : mqtt_client_instance().messages) {
-        if (m.topic == wpl9LifetimeStartsSensor.stateTopic) { CHECK(m.payload == "8941"); found = true; }
+        if (m.topic == wpl9LifetimeStartsSensor.stateTopic) {
+            CHECK(m.payload == "8941");
+            found = true;
+        }
     }
     REQUIRE(found);
     mqtt_client_instance().clear();
@@ -90,16 +96,25 @@ TEST_CASE("WPL9 counter CAN replies announce a hardware total and republish it",
 }
 
 TEST_CASE("WPL9 energy calculation uses 0x514 electrical counters only", "[wpl9-counters][calc]") {
-    stableValue.clear(); pendingValue.clear(); pendingSince.clear();
-    wpmEnergyCheckpoint = {}; wpmEnergyCheckpointLoaded = true;
+    stableValue.clear();
+    pendingValue.clear();
+    pendingSince.clear();
+    wpmEnergyCheckpoint = {};
+    wpmEnergyCheckpointLoaded = true;
     resetDiscoveryState();
-    copEnergyValues.clear(); copEnergyByMember.clear();
+    copEnergyValues.clear();
+    copEnergyByMember.clear();
     wpl9EnergyPairs.clear();
-    energyBase = {0x454e4b42u, {0,0,0,0}};
+    energyBase = {
+        0x454e4b42u, {0, 0, 0, 0}
+    };
     energyBaseReady = true;
-    for (int i = 0; i < 4; ++i) { energyTagValid[i] = false; energyTagFolded[i] = 0; }
+    for (int i = 0; i < 4; ++i) {
+        energyTagValid[i] = false;
+        energyTagFolded[i] = 0;
+    }
     const char* names[] = {"EL_AUFNAHMELEISTUNG_HEIZ_SUM_MWH", "EL_AUFNAHMELEISTUNG_HEIZ_SUM_KWH",
-                          "EL_AUFNAHMELEISTUNG_HEIZ_TAG_KWH", "EL_AUFNAHMELEISTUNG_HEIZ_TAG_WH"};
+                           "EL_AUFNAHMELEISTUNG_HEIZ_TAG_KWH", "EL_AUFNAHMELEISTUNG_HEIZ_TAG_WH"};
     const char* oldValues[] = {"2.000", "55", "3.000", "181"};
     const char* newValues[] = {"3.000", "99", "2.000", "896"};
     for (int i = 0; i < 4; ++i) updateSensor(CanMembers[cm_heizmodul], GetElsterIndex(names[i]), oldValues[i]);
@@ -109,7 +124,8 @@ TEST_CASE("WPL9 energy calculation uses 0x514 electrical counters only", "[wpl9-
     bool found = false;
     for (auto& m : mqtt_client_instance().messages) {
         if (m.topic == calculatedSensors[CALC_IDX_ENERGIE_HEIZ_TOTAL_KWH].stateTopic) {
-            CHECK(std::stof(m.payload) == Approx(3101.896f)); found = true;
+            CHECK(std::stof(m.payload) == Approx(3101.896f));
+            found = true;
         }
         CHECK(m.topic != "heatingpump/calculated/energie_heiz_total_kwh/state");
         if (m.topic == "heatingpump/calculated/cop_heiz/state") CHECK(m.payload == "unknown");
@@ -140,63 +156,85 @@ TEST_CASE("WPL9 fresh energy pairs prevent the recorded carry peak", "[wpl9-coun
     float hi = 0, lo = 0;
     CHECK_FALSE(p.update(true, 1, 0, hi, lo));
     REQUIRE(p.update(false, 996, 1000, hi, lo));
-    CHECK(hi + lo/1000 == Approx(1.996));
+    CHECK(hi + lo / 1000 == Approx(1.996));
     CHECK_FALSE(p.update(true, 2, 2000, hi, lo));
-    CHECK(hi + lo/1000 == Approx(1.996));
+    CHECK(hi + lo / 1000 == Approx(1.996));
     REQUIRE(p.update(false, 30, 3000, hi, lo));
-    CHECK(hi + lo/1000 == Approx(2.030));
+    CHECK(hi + lo / 1000 == Approx(2.030));
     // Even a freshly read low part can predate the device's carry update.
     CHECK_FALSE(p.update(false, 30, 4000, hi, lo));
     CHECK_FALSE(p.update(true, 3, 5000, hi, lo));
-    CHECK(hi + lo/1000 == Approx(2.030));
+    CHECK(hi + lo / 1000 == Approx(2.030));
     CHECK_FALSE(p.update(true, 3, 6000, hi, lo));
     REQUIRE(p.update(false, 10, 7000, hi, lo));
-    CHECK(hi + lo/1000 == Approx(3.010));
+    CHECK(hi + lo / 1000 == Approx(3.010));
     CHECK_FALSE(p.update(true, 0, 8000, hi, lo));
     CHECK_FALSE(p.update(false, 0, 9000, hi, lo));
     CHECK_FALSE(p.update(true, 0, 9100, hi, lo));
     REQUIRE(p.update(false, 0, 9200, hi, lo));
-    CHECK(hi == 0); CHECK(lo == 0); // daily reset
+    CHECK(hi == 0);
+    CHECK(lo == 0);  // daily reset
     CHECK_FALSE(p.update(true, 1, 10000, hi, lo));
     CHECK_FALSE(p.update(false, -255, 11000, hi, lo));
     CHECK_FALSE(p.update(false, 42, 12000, hi, lo));
     REQUIRE(p.update(true, 0, 13000, hi, lo));
-    CHECK(hi + lo/1000 == Approx(0.042));
+    CHECK(hi + lo / 1000 == Approx(0.042));
     CHECK_FALSE(p.update(true, 0, 14000, hi, lo));
-    CHECK_FALSE(p.update(false, 43, 915000, hi, lo)); // stale high part
+    CHECK_FALSE(p.update(false, 43, 915000, hi, lo));  // stale high part
     // Opposite ordering: the low part rolls first. Avoid a false daily reset.
     Wpl9EnergyPair reverse;
     CHECK_FALSE(reverse.update(true, 1, 0, hi, lo));
     REQUIRE(reverse.update(false, 996, 1, hi, lo));
     CHECK_FALSE(reverse.update(true, 1, 2, hi, lo));
     CHECK_FALSE(reverse.update(false, 30, 3, hi, lo));
-    CHECK(hi + lo/1000 == Approx(1.996));
+    CHECK(hi + lo / 1000 == Approx(1.996));
     CHECK_FALSE(reverse.update(false, 30, 4, hi, lo));
     REQUIRE(reverse.update(true, 2, 5, hi, lo));
-    CHECK(hi + lo/1000 == Approx(2.030));
+    CHECK(hi + lo / 1000 == Approx(2.030));
 }
 
 TEST_CASE("WPL9 photo regression includes NHZ on both COP sides", "[wpl9-counters][calc]") {
-    stableValue.clear(); pendingValue.clear(); pendingSince.clear();
-    wpmEnergyCheckpoint = {}; wpmEnergyCheckpointLoaded = true;
+    stableValue.clear();
+    pendingValue.clear();
+    pendingSince.clear();
+    wpmEnergyCheckpoint = {};
+    wpmEnergyCheckpointLoaded = true;
     resetDiscoveryState();
     copDiscoveryPublished = false;
-    copEnergyValues.clear(); copEnergyByMember.clear(); wpl9EnergyPairs.clear();
-    energyBase = {0x454e4b42u, {0,0,0,0}}; energyBaseReady = true;
-    for (int i = 0; i < 4; ++i) { energyTagValid[i] = false; energyTagFolded[i] = 0; }
+    copEnergyValues.clear();
+    copEnergyByMember.clear();
+    wpl9EnergyPairs.clear();
+    energyBase = {
+        0x454e4b42u, {0, 0, 0, 0}
+    };
+    energyBaseReady = true;
+    for (int i = 0; i < 4; ++i) {
+        energyTagValid[i] = false;
+        energyTagFolded[i] = 0;
+    }
     auto send = [](const char* name, const char* value) {
         wpmTestUpdate(CanMembers[cm_heizmodul_wpl], GetElsterIndex(name), value);
     };
     // Candidate SUM bases plus photographed TAG values, consistent with the
     // display's whole-kWh totals. Exact current SUM bases still need live readback.
-    struct Sample { const char* base; const char* mwh; const char* kwh; const char* day; const char* wh; };
-    for (auto s : {Sample{"EL_AUFNAHMELEISTUNG_HEIZ","3","105","2","803"},
-                   Sample{"EL_AUFNAHMELEISTUNG_WW","2","356","0","309"},
-                   Sample{"WAERMEERTRAG_HEIZ","19","535","19","473"},
-                   Sample{"WAERMEERTRAG_WW","8","705","0","730"}}) {
+    struct Sample {
+        const char* base;
+        const char* mwh;
+        const char* kwh;
+        const char* day;
+        const char* wh;
+    };
+    for (auto s : {
+             Sample{"EL_AUFNAHMELEISTUNG_HEIZ", "3",  "105", "2",  "803"},
+             Sample{"EL_AUFNAHMELEISTUNG_WW",   "2",  "356", "0",  "309"},
+             Sample{"WAERMEERTRAG_HEIZ",        "19", "535", "19", "473"},
+             Sample{"WAERMEERTRAG_WW",          "8",  "705", "0",  "730"}
+    }) {
         const std::string b(s.base);
-        send((b+"_SUM_MWH").c_str(), s.mwh); send((b+"_SUM_KWH").c_str(), s.kwh);
-        send((b+"_TAG_KWH").c_str(), s.day); send((b+"_TAG_WH").c_str(), s.wh);
+        send((b + "_SUM_MWH").c_str(), s.mwh);
+        send((b + "_SUM_KWH").c_str(), s.kwh);
+        send((b + "_TAG_KWH").c_str(), s.day);
+        send((b + "_TAG_WH").c_str(), s.wh);
     }
     CHECK(mqttFindPayload("calculated/wpl9_waerme_heiz_tag_kwh/state") == "19.473");
     CHECK(mqttFindPayload("calculated/wpl9_waerme_ww_tag_kwh/state") == "0.730");
@@ -214,7 +252,8 @@ TEST_CASE("WPL9 photo regression includes NHZ on both COP sides", "[wpl9-counter
     send("WAERMEERTRAG_2WE_HEIZ_SUM_KWH", "464");
     CHECK(lastPayload("calculated/cop_heiz/state") == "5.60");
     CHECK(lastPayload("calculated/cop_gesamt/state") == "unknown");
-    send("WAERMEERTRAG_2WE_WW_SUM_MWH", "0"); send("WAERMEERTRAG_2WE_WW_SUM_KWH", "765");
+    send("WAERMEERTRAG_2WE_WW_SUM_MWH", "0");
+    send("WAERMEERTRAG_2WE_WW_SUM_KWH", "765");
     CHECK(mqttFindPayload("HEIZMODUL_WPL/WAERMEERTRAG_2WE_HEIZ_SUM_KWH/state") == "464");
     CHECK(mqttFindPayload("calculated/wpl9_nhz_heiz_total_kwh/state") == "464.000");
     CHECK(mqttFindPayload("calculated/wpl9_nhz_ww_total_kwh/state") == "765.000");
@@ -227,7 +266,9 @@ TEST_CASE("WPL9 photo regression includes NHZ on both COP sides", "[wpl9-counter
     send("WAERMEERTRAG_WW_TAG_WH", "-137");
     CHECK(mqtt_client_instance().messages.empty());
     // Reboot with an NVS base must not publish a partial total or numeric COP.
-    copEnergyValues.clear(); copEnergyByMember.clear(); wpl9EnergyPairs.clear();
+    copEnergyValues.clear();
+    copEnergyByMember.clear();
+    wpl9EnergyPairs.clear();
     updateCOPCalculations();
     CHECK(mqttFindPayload("calculated/cop_heiz/state") == "unknown");
     CHECK_FALSE(mqttTopicPublished("calculated/wpl9_waerme_heiz_total_kwh/state"));
@@ -235,13 +276,13 @@ TEST_CASE("WPL9 photo regression includes NHZ on both COP sides", "[wpl9-counter
     for (const char* b : {"EL_AUFNAHMELEISTUNG_HEIZ", "EL_AUFNAHMELEISTUNG_WW",
                           "WAERMEERTRAG_HEIZ", "WAERMEERTRAG_WW"}) {
         for (const char* suffix : {"_SUM_MWH", "_SUM_KWH", "_TAG_KWH", "_TAG_WH"})
-            send((std::string(b)+suffix).c_str(), "0");
+            send((std::string(b) + suffix).c_str(), "0");
     }
     CHECK(lastPayload("calculated/cop_heiz/state") == "unknown");
     CHECK(energyBase.v[0] == 0);
     send("WAERMEERTRAG_2WE_HEIZ_SUM_MWH", "0");
     send("WAERMEERTRAG_2WE_HEIZ_SUM_KWH", "0");
-    CHECK(lastPayload("calculated/cop_heiz/state") == "unknown"); // zero denominator
+    CHECK(lastPayload("calculated/cop_heiz/state") == "unknown");  // zero denominator
     // NHZ is resistance heating: with no VD electricity/heat, its ratio is 1.
     send("WAERMEERTRAG_2WE_HEIZ_SUM_MWH", "0");
     send("WAERMEERTRAG_2WE_HEIZ_SUM_KWH", "464");
@@ -249,21 +290,31 @@ TEST_CASE("WPL9 photo regression includes NHZ on both COP sides", "[wpl9-counter
 }
 
 TEST_CASE("WPL9 runtime frames match the display with whole-hour metadata", "[wpl9-counters][can]") {
-    stableValue.clear(); pendingValue.clear(); pendingSince.clear();
-    wpmEnergyCheckpoint = {}; wpmEnergyCheckpointLoaded = true;
+    stableValue.clear();
+    pendingValue.clear();
+    pendingSince.clear();
+    wpmEnergyCheckpoint = {};
+    wpmEnergyCheckpointLoaded = true;
     resetDiscoveryState();
-    struct Sample { uint16_t index, value; const char* signal; };
-    for (auto s : {Sample{0x4efb,10599,"LAUFZEIT_VD_HEIZEN"},
-                   Sample{0x4efd,3011,"LAUFZEIT_VD_WW"},
-                   Sample{0x4f06,78,"LAUFZEIT_VD_ABTAUEN"},
-                   Sample{0x07ff,4614,"LZ_VERD_1_KUEHLBETRIEB"}}) {
+    struct Sample {
+        uint16_t index, value;
+        const char* signal;
+    };
+    for (auto s : {
+             Sample{0x4efb, 10599, "LAUFZEIT_VD_HEIZEN"    },
+             Sample{0x4efd, 3011,  "LAUFZEIT_VD_WW"        },
+             Sample{0x4f06, 78,    "LAUFZEIT_VD_ABTAUEN"   },
+             Sample{0x07ff, 4614,  "LZ_VERD_1_KUEHLBETRIEB"}
+    }) {
         mqtt_client_instance().clear();
-        processAndUpdate(0x514, {0xd2,0,0xfa,static_cast<uint8_t>(s.index>>8),static_cast<uint8_t>(s.index),static_cast<uint8_t>(s.value>>8),static_cast<uint8_t>(s.value)});
+        processAndUpdate(0x514, {0xd2, 0, 0xfa, static_cast<uint8_t>(s.index >> 8), static_cast<uint8_t>(s.index), static_cast<uint8_t>(s.value >> 8), static_cast<uint8_t>(s.value)});
         std::string expected = "heatingpump/HEIZMODUL_WPL/" + std::string(s.signal) + "/state";
         bool found = false;
-        for (auto& m : mqtt_client_instance().messages) if (m.topic == expected) {
-            CHECK(m.payload == std::to_string(s.value)); found = true;
-        }
+        for (auto& m : mqtt_client_instance().messages)
+            if (m.topic == expected) {
+                CHECK(m.payload == std::to_string(s.value));
+                found = true;
+            }
         CHECK(found);
         const auto* meta = GetElsterMeta(GetElsterIndex(s.signal));
         // Existing cooling metadata uses type defaults; the three new rows are explicit.
@@ -330,25 +381,41 @@ TEST_CASE("WPM torn midnight pair is held before reset confirmation", "[wpl9-cou
 
 #ifdef HA_HAS_WPM_DISPLAY_COUNTERS
 TEST_CASE("WPM high-load yield reaches published daily total and COP", "[wpl9-counters][calc]") {
-    stableValue.clear(); pendingValue.clear(); pendingSince.clear();
-    wpmEnergyCheckpoint = {}; wpmEnergyCheckpointLoaded = true;
-    resetDiscoveryState(); resetStateCache();
-    copEnergyValues.clear(); copEnergyByMember.clear(); wpl9EnergyPairs.clear();
-    energyBase = {0x454e4b42u, {0,0,0,0}}; energyBaseReady = true;
-    for (int i = 0; i < 4; ++i) { energyTagValid[i] = false; energyTagFolded[i] = 0; }
+    stableValue.clear();
+    pendingValue.clear();
+    pendingSince.clear();
+    wpmEnergyCheckpoint = {};
+    wpmEnergyCheckpointLoaded = true;
+    resetDiscoveryState();
+    resetStateCache();
+    copEnergyValues.clear();
+    copEnergyByMember.clear();
+    wpl9EnergyPairs.clear();
+    energyBase = {
+        0x454e4b42u, {0, 0, 0, 0}
+    };
+    energyBaseReady = true;
+    for (int i = 0; i < 4; ++i) {
+        energyTagValid[i] = false;
+        energyTagFolded[i] = 0;
+    }
     auto send = [](const std::string& name, int value) {
         wpmTestUpdate(CanMembers[cm_heizmodul_wpl], GetElsterIndex(name.c_str()), std::to_string(value));
     };
     fake_millis() = 0;
     for (const char* base : {"EL_AUFNAHMELEISTUNG_HEIZ", "EL_AUFNAHMELEISTUNG_WW", "WAERMEERTRAG_WW"}) {
         const std::string b(base);
-        send(b+"_SUM_MWH", 1); send(b+"_SUM_KWH", 0);
-        send(b+"_TAG_KWH", 0); send(b+"_TAG_WH", 0);
+        send(b + "_SUM_MWH", 1);
+        send(b + "_SUM_KWH", 0);
+        send(b + "_TAG_KWH", 0);
+        send(b + "_TAG_WH", 0);
     }
     for (const char* base : {"WAERMEERTRAG_2WE_HEIZ", "WAERMEERTRAG_2WE_WW"}) {
-        send(std::string(base)+"_SUM_MWH", 0); send(std::string(base)+"_SUM_KWH", 0);
+        send(std::string(base) + "_SUM_MWH", 0);
+        send(std::string(base) + "_SUM_KWH", 0);
     }
-    send("WAERMEERTRAG_HEIZ_SUM_MWH", 5); send("WAERMEERTRAG_HEIZ_SUM_KWH", 0);
+    send("WAERMEERTRAG_HEIZ_SUM_MWH", 5);
+    send("WAERMEERTRAG_HEIZ_SUM_KWH", 0);
     auto latest = [](const char* suffix) {
         for (auto it = mqtt_client_instance().messages.rbegin(); it != mqtt_client_instance().messages.rend(); ++it)
             if (it->topic.find(suffix) != std::string::npos) return it->payload;
@@ -359,11 +426,11 @@ TEST_CASE("WPM high-load yield reaches published daily total and COP", "[wpl9-co
         const int wh = 1100 + cycle * 1500;
         send("WAERMEERTRAG_HEIZ_TAG_KWH", wh / 1000);
         send("WAERMEERTRAG_HEIZ_TAG_WH", wh % 1000);
-        CHECK(std::stof(latest("calculated/wpl9_waerme_heiz_tag_kwh/state")) == Approx(wh/1000.0));
+        CHECK(std::stof(latest("calculated/wpl9_waerme_heiz_tag_kwh/state")) == Approx(wh / 1000.0));
         // The existing total sanitizer retains values from earlier test cases
         // and confirms this different fixture baseline for 15 minutes.
         if (cycle >= 3)
-            CHECK(std::stof(latest("calculated/wpl9_waerme_heiz_total_kwh/state")) == Approx(5000+wh/1000.0));
+            CHECK(std::stof(latest("calculated/wpl9_waerme_heiz_total_kwh/state")) == Approx(5000 + wh / 1000.0));
     }
     CHECK(latest("calculated/cop_heiz/state") == "5.06");
 }
@@ -375,7 +442,7 @@ TEST_CASE("WPM midnight permission survives an outage and cannot reset twice", "
     float hi = 0, lo = 0;
     auto pair = [&](int h, int l, uint32_t at, int day) {
         p.update(true, h, at, hi, lo, true, day);
-        return p.update(false, l, at+100, hi, lo, true, day);
+        return p.update(false, l, at + 100, hi, lo, true, day);
     };
     REQUIRE(pair(0, 600, 0, 18));
     REQUIRE(pair(0, 700, 600000, 19));
@@ -384,14 +451,14 @@ TEST_CASE("WPM midnight permission survives an outage and cannot reset twice", "
     CHECK(lo == 100);
     Wpl9EnergyPair q;
     auto resetPair = [&](int h, int l, uint32_t at, int day) {
-        q.update(true,h,at,hi,lo,true,day);
-        return q.update(false,l,at+100,hi,lo,true,day);
+        q.update(true, h, at, hi, lo, true, day);
+        return q.update(false, l, at + 100, hi, lo, true, day);
     };
-    REQUIRE(resetPair(19,600,0,18));
-    CHECK_FALSE(resetPair(0,50,600000,18));
-    REQUIRE(resetPair(0,100,1200000,18));
-    REQUIRE(resetPair(0,600,1800000,19));
-    CHECK_FALSE(resetPair(0,50,2400000,19));
-    CHECK_FALSE(resetPair(0,100,3000000,19));
+    REQUIRE(resetPair(19, 600, 0, 18));
+    CHECK_FALSE(resetPair(0, 50, 600000, 18));
+    REQUIRE(resetPair(0, 100, 1200000, 18));
+    REQUIRE(resetPair(0, 600, 1800000, 19));
+    CHECK_FALSE(resetPair(0, 50, 2400000, 19));
+    CHECK_FALSE(resetPair(0, 100, 3000000, 19));
     CHECK(lo == 600);
 }

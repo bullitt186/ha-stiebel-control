@@ -181,7 +181,7 @@ void publishCalculatedSensorDiscovery(const CalculatedSensorConfig& config, bool
             << "\"unique_id\":\"" << config.uniqueId << "\","
             << defaultEntityIdJson(config.component, config.uniqueId)
             << "\"state_topic\":\"" << config.stateTopic << "\"";
-    
+
     // Incomplete WPM counter inputs yield a numeric unknown, not a conversion error.
     if (kModel.wpmDisplayCounters && strncmp(config.uniqueId, "stiebel_cop_", 12) == 0)
         payload << ",\"value_template\":\"{{ value | float(none) }}\"";

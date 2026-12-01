@@ -4,7 +4,6 @@
 #include "calculated.h"
 #include "energy.h"
 
-
 bool handleWpmDisplayCounter(const CanMember& cm, const ElsterIndex* ei, const std::string& value) {
     if (strncmp(ei->Name, "EL_AUFNAHMELEISTUNG_", sizeof("EL_AUFNAHMELEISTUNG_") - 1) == 0 ||
         strncmp(ei->Name, "WAERMEERTRAG_", sizeof("WAERMEERTRAG_") - 1) == 0) {
@@ -32,13 +31,12 @@ bool handleWpmDisplayCounter(const CanMember& cm, const ElsterIndex* ei, const s
         if (ei->Index == WpmDisplayRegisters::startsThousands && value != "-255") {
             readSignal(&cm, "VERDICHTER_STARTS_4EF1");
         }
-        return false; // The two partial counters are not independent HA totals.
+        return false;  // The two partial counters are not independent HA totals.
     }
     return true;
 }
 
 void storeWpmDisplayEnergy(const CanMember& cm, const char* signalName, const std::string& value) {
-
     const std::string name(signalName);
     const auto split = name.rfind('_');
     const std::string pairKey = name.substr(0, split);
@@ -58,10 +56,10 @@ void storeWpmDisplayEnergy(const CanMember& cm, const char* signalName, const st
     }
     const std::string highKey = pairKey + (pairKey.find("_TAG") != std::string::npos ? "_KWH" : "_MWH");
     const std::string lowKey = pairKey + (pairKey.find("_TAG") != std::string::npos ? "_WH" : "_KWH");
-    copEnergyValues[highKey] = hi; copEnergyValues[lowKey] = lo;
+    copEnergyValues[highKey] = hi;
+    copEnergyValues[lowKey] = lo;
     copEnergyByMember[std::string(cm.Name) + "|" + highKey] = hi;
     copEnergyByMember[std::string(cm.Name) + "|" + lowKey] = lo;
     updateCOPCalculations();
     return;
-
 }

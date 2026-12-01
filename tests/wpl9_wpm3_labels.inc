@@ -1,10 +1,18 @@
 #ifdef HA_HAS_WPM_PROGRAM_LABELS
 TEST_CASE("WPL9 WPM3: display modes retain their CAN values in both directions", "[wpl9][modes]") {
-    struct Mode { unsigned short word; const char* name; };
+    struct Mode {
+        unsigned short word;
+        const char* name;
+    };
     // Owner transcribed all six display labels on 2026-11-21, ECO clarified explicitly.
-    const Mode modes[] = {{0x0000, "Notbetrieb"}, {0x0100, "Bereitschaftsbetrieb"},
-                          {0x0200, "Programmbetrieb"}, {0x0300, "Komfortbetrieb"},
-                          {0x0400, "ECO-Betrieb"}, {0x0500, "Warmwasserbetrieb"}};
+    const Mode modes[] = {
+        {0x0000, "Notbetrieb"          },
+        {0x0100, "Bereitschaftsbetrieb"},
+        {0x0200, "Programmbetrieb"     },
+        {0x0300, "Komfortbetrieb"      },
+        {0x0400, "ECO-Betrieb"         },
+        {0x0500, "Warmwasserbetrieb"   }
+    };
     for (const auto& mode : modes) {
         CAPTURE(mode.name);
         char decoded[64];
@@ -53,11 +61,11 @@ TEST_CASE("WPL9 WPM3: SG Ready normal modes use the same protocol vocabulary", "
 }
 TEST_CASE("WPM mode command aliases keep their original CAN words", "[wpl9][modes]") {
     const char* aliases[] = {"Automatik", "Tagbetrieb", "Absenkbetrieb", "Bereitschaft", "Warmwasser"};
-    const int words[] = {2,3,4,1,5};
+    const int words[] = {2, 3, 4, 1, 5};
     for (int i = 0; i < 5; ++i) {
         fake_can().sent.clear();
         REQUIRE(handleSelectCommand(writableSelects[0], aliases[i]));
-        REQUIRE(fake_can().sent.size() == 2); // write, then read-back
+        REQUIRE(fake_can().sent.size() == 2);  // write, then read-back
         CHECK(fake_can().sent[0][5] == words[i]);
         CHECK(fake_can().sent[0][6] == 0);
     }

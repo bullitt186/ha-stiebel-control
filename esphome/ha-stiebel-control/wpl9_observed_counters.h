@@ -19,7 +19,7 @@ namespace WpmDisplayRegisters {
 constexpr uint16_t heatRuntime = 0x4efb, dhwRuntime = 0x4efd;
 constexpr uint16_t defrostRuntime = 0x4f06, coolingRuntime = 0x07ff;
 constexpr uint16_t startsThousands = 0x4ef0, startsRemainder = 0x4ef1;
-}
+}  // namespace WpmDisplayRegisters
 struct Wpl9EnergyPair {
     float high = 0, low = 0, lastHigh = 0, lastLow = 0, pendingHigh = 0;
     float resetCandidate = 0;
@@ -38,13 +38,23 @@ struct Wpl9EnergyPair {
             return false;
         }
         if (currentDay > 0) {
-            if (day > 0 && currentDay != day) { dayChanged = true; dayChangedAt = now; }
+            if (day > 0 && currentDay != day) {
+                dayChanged = true;
+                dayChangedAt = now;
+            }
             day = currentDay;
         }
         // Keep the observed date transition until a reset is confirmed: a CAN
         // outage can outlast the old 30-minute window, even with TAG_KWH == 0.
-        if (isHigh) { high = value; highAt = now; freshHigh = true; }
-        else { low = value; lowAt = now; freshLow = true; }
+        if (isHigh) {
+            high = value;
+            highAt = now;
+            freshHigh = true;
+        } else {
+            low = value;
+            lowAt = now;
+            freshLow = true;
+        }
         if (!freshHigh || !freshLow) return false;
         if (now - highAt > 15000U || now - lowAt > 15000U) return false;
         freshHigh = freshLow = false;
@@ -56,7 +66,8 @@ struct Wpl9EnergyPair {
             // A lower correction or an ambiguous upward carry restarts confirmation.
             const bool consistent = bootCandidate && total >= previous &&
                                     !(high > lastHigh && low >= lastLow);
-            lastHigh = high; lastLow = low;
+            lastHigh = high;
+            lastLow = low;
             bootCandidate = true;
             if (!consistent) return false;
         }
@@ -69,23 +80,28 @@ struct Wpl9EnergyPair {
                                        (dayChanged || (high == 0 && lastHigh > 0));
             if (!resetPossible) return false;
             if (!resetPending || total < resetCandidate) {
-                resetCandidate = total; resetPending = true;
+                resetCandidate = total;
+                resetPending = true;
                 return false;
             }
             resetPending = dayChanged = false;
-            haveReset = true; lastResetAt = now;
-        // A high-only change within a minute may be a device-side torn carry.
-        // At normal polling intervals, do not gate a legitimate multi-kWh yield.
+            haveReset = true;
+            lastResetAt = now;
+            // A high-only change within a minute may be a device-side torn carry.
+            // At normal polling intervals, do not gate a legitimate multi-kWh yield.
         } else if (haveLast && high > lastHigh && low >= lastLow &&
                    (now - lastAt < 60000U || low >= 950)) {
             if (!carryPending || high < pendingHigh) {
-                carryPending = true; pendingHigh = high;
+                carryPending = true;
+                pendingHigh = high;
                 return false;
             }
         }
         carryPending = resetPending = false;
         haveLast = true;
-        lastHigh = hi = high; lastLow = lo = low; lastAt = now;
+        lastHigh = hi = high;
+        lastLow = lo = low;
+        lastAt = now;
         return true;
     }
 };
@@ -108,18 +124,26 @@ struct Wpl9StartCounter {
             freshThousands = freshRemainder = false;
             return false;
         }
-        if (kilo) { thousands = value; thousandsAt = now; freshThousands = true; }
-        else { remainder = value; remainderAt = now; freshRemainder = true; }
+        if (kilo) {
+            thousands = value;
+            thousandsAt = now;
+            freshThousands = true;
+        } else {
+            remainder = value;
+            remainderAt = now;
+            freshRemainder = true;
+        }
         if (!freshThousands || !freshRemainder) return false;
         // Unsigned differences also work across the millis() rollover.
         if (now - thousandsAt > 15000U || now - remainderAt > 15000U) return false;
         freshThousands = freshRemainder = false;
         uint32_t total = thousands * 1000U + remainder;
-        if (haveLast && total < last) return false; // Never fabricate a reset from a torn pair.
+        if (haveLast && total < last) return false;  // Never fabricate a reset from a torn pair.
         if (haveLast && total > last + 1U) {
             if (!haveCandidate || candidate != total) {
-                candidate = total; haveCandidate = true;
-                return false; // Confirm a large change with a second complete pair.
+                candidate = total;
+                haveCandidate = true;
+                return false;  // Confirm a large change with a second complete pair.
             }
         }
         haveCandidate = false;
