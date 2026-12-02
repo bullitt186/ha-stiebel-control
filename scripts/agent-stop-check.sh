@@ -7,7 +7,8 @@
 #
 # Local and offline only: no firmware compile (`make check` does that, and it
 # takes minutes), no upload, no MQTT, no Home Assistant. Mutation testing is
-# `make mutate`.
+# `make mutate`. After the checks pass, gitleaks scans the uncommitted changes
+# for secrets (repo-kit ADR-0012).
 set -uo pipefail
 
 input=$(cat)
@@ -109,6 +110,11 @@ done
 
 if [ ${#failed[@]} -gt 0 ]; then
     echo "Fast check failed: ${failed[*]}. Fix the findings before stopping." >&2
+    exit 2
+fi
+# Secret scan of the uncommitted changes, tracked and new files (skipped without gitleaks).
+if command -v gitleaks >/dev/null 2>&1 && ! leaks=$({ git diff HEAD; git ls-files -o --exclude-standard -z | xargs -0 cat; } | gitleaks stdin --redact --no-banner 2>&1); then
+    printf 'Secret scan found a secret in the uncommitted changes. Remove it before stopping:\n%s\n' "$leaks" >&2
     exit 2
 fi
 exit 0
