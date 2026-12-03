@@ -6,10 +6,16 @@ on:
   pull_request:
     types: [opened, synchronize, reopened, labeled, unlabeled, edited]
 
+# One run per pull request: a new event (Dependabot adds labels right after opening) cancels the
+# run of the previous one, so only the latest state counts for the commit (#37).
+concurrency:
+  group: pr-hygiene-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
   pull-requests: read
 
 jobs:
   hygiene:
-    uses: bullitt186/repo-kit/.github/workflows/hygiene-reusable.yml@33eba41be4e328279385beda8c676539fa0fc14b # stable-v2
+    uses: bullitt186/repo-kit/.github/workflows/hygiene-reusable.yml@2bcb5d021a477d424e211f55798ee39d0a883d60 # stable-v2
