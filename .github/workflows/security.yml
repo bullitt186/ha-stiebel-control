@@ -1,6 +1,7 @@
 # Managed by repo-kit (https://github.com/bullitt186/repo-kit). Do not edit here.
-# Secret scan on every pull request and weekly over the full history; dependency review on
-# pull requests (public repositories). CodeQL runs as GitHub default setup (kit.py github).
+# PR profile: secret scan of the pull request's commits. Release profile (release/* pull requests,
+# nightly): secret scan of the full history at night, dependency review of a release pull request
+# against the last tag (public repositories). CodeQL runs as GitHub default setup (kit.py github).
 name: Security
 
 on:
@@ -8,7 +9,7 @@ on:
     branches: [main]
   pull_request:
   schedule:
-    - cron: "23 4 * * 1"
+    - cron: "23 4 * * *"
 
 permissions:
   contents: read
@@ -16,4 +17,4 @@ permissions:
 
 jobs:
   security:
-    uses: bullitt186/repo-kit/.github/workflows/security-reusable.yml@33eba41be4e328279385beda8c676539fa0fc14b # stable-v2
+    uses: bullitt186/repo-kit/.github/workflows/security-reusable.yml@2bcb5d021a477d424e211f55798ee39d0a883d60 # stable-v2

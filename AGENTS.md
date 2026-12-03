@@ -93,9 +93,10 @@ moved. A breaking change gets an entry under "Upgrade notes" with the steps.
 Name outside contributors and link their issue or pull request: write the issue
 reference with your entry (on GitHub a link; on Forgejo the bare `#N`, because a
 link would put the forge's host name into the repository), and add your handle and the pull request link to it as soon
-as the pull request exists. Releases, tags
-and version numbers are the maintainer's
-([release standard](https://github.com/bullitt186/repo-kit/blob/main/docs/RELEASING.md)).
+as the pull request exists. Version numbers change only in a release pull
+request; releases and tags follow the
+[release standard](https://github.com/bullitt186/repo-kit/blob/main/docs/RELEASING.md)
+(public releases need the maintainer's approval).
 
 ### Commits and branches
 
@@ -117,16 +118,22 @@ and version numbers are the maintainer's
 - Merge or rebase onto the current default branch and run the checks again.
 - Fill in the pull request template completely; tick only what you did and say
   why anything stays unticked.
-- After pushing, watch CI yourself. A red check on your pull request is your work,
-  also when it looks unrelated.
+- Open the pull request with the forge's auto-merge (squash) and go on with the
+  next task; do not wait for CI. GitHub: `gh pr merge --auto --squash`; Forgejo:
+  merge with "merge when checks succeed". Not for release pull requests.
+- Before you report the work as done, check the status of your CI runs once.
+  A red check on your pull request is your work, also when it looks unrelated.
 - No secrets, tokens, personal data, local paths, host names or IP addresses in
   code, tests, fixtures, logs, commits or pull request text.
 
 ### Continuous integration
 
-CI follows the repo-kit [CI standard](https://github.com/bullitt186/repo-kit/blob/main/docs/CI_STANDARD.md):
-tests, lint and format, type check, build, secret scan, dependency review, static
-analysis and `PR hygiene`. PR hygiene fails when code changes come without a test
+CI follows the repo-kit [CI standard](https://github.com/bullitt186/repo-kit/blob/main/docs/CI_STANDARD.md)
+in three gates: the stop hook runs the fast check on every commit (loop); every
+pull request runs the PR profile (tests, lint and format, type check, build,
+secret scan, `PR hygiene`) and merges when it is green (integrate); release pull
+requests from `release/…` and the nightly run add mutation, end-to-end tests,
+vulnerability scan, dependency review and static analysis (release). PR hygiene fails when code changes come without a test
 change or a `CHANGELOG.md` entry, when `docs/SCOPE.md` changes without an ADR,
 when an ADR is malformed or missing from the index, when a changed Markdown file
 has a broken relative link, when code from an outside contributor links no issue,
