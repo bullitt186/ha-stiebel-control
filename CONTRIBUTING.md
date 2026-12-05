@@ -12,7 +12,9 @@ issue forms ask for what is needed.
 This section is shared by all repositories of this maintainer
 ([repo-kit](https://github.com/bullitt186/repo-kit)). The maintainer reviews
 every pull request, from people and from coding agents, against exactly this
-list. `AGENTS.md` explains how to get there.
+list. `AGENTS.md` explains how to get there. Pull requests of the maintainer and
+the maintainer's agents merge automatically when CI is green; pull requests of
+outside contributors are merged by the maintainer after review.
 
 A pull request is done when:
 
@@ -30,9 +32,13 @@ A pull request is done when:
 5. **Docs** – README, `docs/`, examples and `CHANGELOG.md` (`[Unreleased]`,
    written for users) describe the new state; upgrade notes exist for breaking
    changes.
-6. **Checks** – the fast and the full check pass locally, and all CI checks of the
+6. **Checks** – the fast and the full check pass locally, and the PR profile of the
    [CI standard](https://github.com/bullitt186/repo-kit/blob/main/docs/CI_STANDARD.md),
-   including `PR hygiene`, are green on the current default branch.
+   including `PR hygiene`, is green on the current default branch. A release pull
+   request also passes the release gate of the
+   [release standard](https://github.com/bullitt186/repo-kit/blob/main/docs/RELEASING.md):
+   release profile green, tested on a test instance, ADRs and decisions since the
+   last release listed.
 7. **Hygiene** – no secrets, personal data or generated artefacts; Conventional
    Commits (`feat:`, `fix:`, `docs:`, …).
 8. **Template** – the pull request template is filled in truthfully.
@@ -51,8 +57,8 @@ A pull request is done when:
 
 Decided by the maintainer and possibly slower: breaking changes, claims about
 hardware or external systems that need evidence from a real device, new runtime
-dependencies, scope changes, large pull requests, and anything that changes
-releases or repository settings. Say so in the pull request.
+dependencies, scope changes, large pull requests, repository settings, and the
+release of a public repository. Say so in the pull request.
 
 ### Labels
 
