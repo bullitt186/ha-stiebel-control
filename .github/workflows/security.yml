@@ -17,4 +17,4 @@ permissions:
 
 jobs:
   security:
-    uses: bullitt186/repo-kit/.github/workflows/security-reusable.yml@2bcb5d021a477d424e211f55798ee39d0a883d60 # stable-v2
+    uses: bullitt186/repo-kit/.github/workflows/security-reusable.yml@f67f1b6246e23a8bb6b0fcb828032ecd0bb2a9af # stable-v2
