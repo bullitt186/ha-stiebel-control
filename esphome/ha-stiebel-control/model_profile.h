@@ -41,10 +41,13 @@
 #if HA_MODEL_ID == HA_MODEL_ID_wpl13e || HA_MODEL_ID == HA_MODEL_ID_wpl18e || HA_MODEL_ID == HA_MODEL_ID_ttl33
   #define HA_CONTROLLER_WPMW2
 #endif
-// Display-confirmed WPL9 electrical and lifetime counter family.
+// Display-confirmed WPM counter family at 0x514: electrical and lifetime counters (WPL9, WPL-A 07 #119).
+#if HA_MODEL_ID == HA_MODEL_ID_wpl9 || HA_MODEL_ID == HA_MODEL_ID_wpla7
+#define HA_HAS_WPM_DISPLAY_COUNTERS
+#endif
+// WPL9 controller mode vocabulary only (WPL-A 07 keeps the WPM3 names).
 #if HA_MODEL_ID == HA_MODEL_ID_wpl9
 #define HA_HAS_WPM_PROGRAM_LABELS
-#define HA_HAS_WPM_DISPLAY_COUNTERS
 #endif
 
 // WPM3 operating mode names (WPL 10 AC; WPL-A 07, whose display shows the same five names, #119)
@@ -97,7 +100,7 @@ inline constexpr ModelProfile kProfileWpl17  {false, false,   true,  true,  fals
 // WPL18E polls the wpl13e table; WPMW II writes are not checked on its display yet
 inline constexpr ModelProfile kProfileWpl18e {true,  false,   false, false, false,  false,    false,    false,        false,   false};
 inline constexpr ModelProfile kProfileTtl33  {true,  true,    false, false, false,  false,    false,    false,        true,    true};
-inline constexpr ModelProfile kProfileWpla7  {false, false,   true,  false, true,   false,    false,    true,         false,   false};
+inline constexpr ModelProfile kProfileWpla7{false, false, true, false, true, false, false, true, false, false, false, true};
 
 #if HA_MODEL_ID == HA_MODEL_ID_wpl9
 inline constexpr const ModelProfile& kModel = kProfileWpl9;
