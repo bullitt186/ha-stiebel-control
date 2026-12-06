@@ -14,7 +14,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions: [Sem
   runtimes (0x4efb, 0x4efd, 0x4f06, whole hours) and the lifetime compressor starts (0x4ef0/0x4ef1). The
   WPL-A 07 answers the energy registers on 0x500 and 0x514 with identical values; 0x514 is used for both
   models. Evidence: display check 2026-11-20 and 2026-11-22, live read of all 25 members 2026-11-28 and a
-  hardware smoke run of this change on 2026-12-01 (#119). The NHZ part is not checked on this unit: its
+  hardware smoke run of this change on 2026-12-01 ([#119](https://github.com/bullitt186/ha-stiebel-control/issues/119), thanks to @bastard-GIT, [#169](https://github.com/bullitt186/ha-stiebel-control/pull/169)). The NHZ part is not checked on this unit: its
   NHZ heat meters stay at 0. The `wpl9` mode labels (`wpmProgramLabels`) are not enabled for `wpla7`, which
   keeps the WPM3 names.
 
