@@ -54,6 +54,7 @@ extern const SignalRequest signalRequests[] = {
     // and KESSEL_CANB answer the placeholder 0x00fa on this index, so it is requested here only.
     {"FEHLERMELDUNG",              FREQ_1MIN,  cm_heizmodul},
     {"VERDAMPFERTEMP",             FREQ_30S,   cm_heizmodul},
+    {"WPVORLAUFIST",               FREQ_30S,   cm_heizmodul},   // flow temperature, Delta T input
     {"ABTAUUNGAKTIV",              FREQ_1MIN,  cm_heizmodul},
     {"STARTS_ABTAUUNG",            FREQ_30MIN, cm_heizmodul},
     // 0 while a defrost runs (calculated abtauung_laeuft), the same source the WPL13E uses.
