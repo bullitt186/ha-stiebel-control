@@ -125,3 +125,20 @@ A physical midnight rollover on the rebased firmware, active NHZ/defrost and a
 high-load physical carry have not been newly observed. Native regressions do
 not replace these checks. Keep the PR in draft until the required hardware
 validation is complete; no control cycle is forced for validation.
+
+## WPL-A 07 (`wpla7`)
+
+`wpla7` uses the same counter code (`wpmDisplayCounters`). The WPL-A 07 answers the energy registers
+0x091a–0x0931 on 0x500 and 0x514 with identical values, so unlike the WPL9 the 0x500 inputs were not
+wrong; 0x514 is used for consistency. Runtimes (0x4efb, 0x4efd, 0x4f06) and the lifetime starts (0x4ef0,
+0x4ef1) answer only on 0x514. Cooling runtime (0x07ff) answers only on 0x500 with 0 and is not requested
+from 0x514; cooling is not enabled on the reference unit.
+
+Evidence (WPL-A 07 230 Premium): display comparison 2026-11-20 and 2026-11-22 (all day values, runtimes
+and starts equal), live read of 30 registers on 25 members 2026-11-28. The display total is the register
+sum plus today's day value (27.893 MWh + 29.628 kWh = 27.922 MWh), the convention of this family. The
+NHZ part is not checked: the NHZ heat meters of the reference unit stay at 0. A midnight rollover and
+an active NHZ are not observed on this model.
+
+Entity changes and cleanup are the same as for the WPL9 above. The mode labels of the WPL9
+(`wpmProgramLabels`) do not apply: `wpla7` keeps the WPM3 names.

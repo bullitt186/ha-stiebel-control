@@ -462,3 +462,57 @@ TEST_CASE("WPM midnight permission survives an outage and cannot reset twice", "
     CHECK_FALSE(resetPair(0, 100, 3000000, 19));
     CHECK(lo == 600);
 }
+
+#if defined(HA_HAS_WPM_DISPLAY_COUNTERS) && HA_MODEL_ID == HA_MODEL_ID_wpla7
+// WPL-A 07 230 Premium, live read 2026-11-28 15:31 and display check (#119): the counters answer on
+// HEIZMODUL_WPL (0x514); runtime and lifetime starts match the display (7320 h, 2897 h, 194 h, 7446 starts).
+TEST_CASE("WPL-A 07 runtime and starts at 0x514 match the display", "[wpl9-counters][wpla7][can]") {
+    stableValue.clear();
+    pendingValue.clear();
+    pendingSince.clear();
+    wpmEnergyCheckpoint = {};
+    wpmEnergyCheckpointLoaded = true;
+    resetDiscoveryState();
+    wpl9StartCounter = {};
+    struct Sample {
+        uint16_t index, value;
+        const char* signal;
+    };
+    for (auto s : {
+             Sample{0x4efb, 7320, "LAUFZEIT_VD_HEIZEN" },
+             Sample{0x4efd, 2897, "LAUFZEIT_VD_WW"     },
+             Sample{0x4f06, 194,  "LAUFZEIT_VD_ABTAUEN"}
+    }) {
+        mqtt_client_instance().clear();
+        processAndUpdate(0x514, {0xd2, 0, 0xfa, static_cast<uint8_t>(s.index >> 8), static_cast<uint8_t>(s.index), static_cast<uint8_t>(s.value >> 8), static_cast<uint8_t>(s.value)});
+        CHECK(mqttFindPayload("heatingpump/HEIZMODUL_WPL/" + std::string(s.signal) + "/state") == std::to_string(s.value));
+        const auto* meta = GetElsterMeta(GetElsterIndex(s.signal));
+        REQUIRE(meta != nullptr);
+        CHECK(std::string(meta->unit) == "h");
+    }
+    // The same index answered by another member is not a counter reply and stays unpublished.
+    mqtt_client_instance().clear();
+    processAndUpdate(0x500, {0xd2, 0, 0xfa, 0x4e, 0xfb, 0x1c, 0x98});
+    CHECK(mqttFindPayload("heatingpump/HEIZMODUL/LAUFZEIT_VD_HEIZEN/state").empty());
+    // Starts: 7 thousands (0x4ef0) and 446 remainder (0x4ef1) give 7446.
+    fake_millis() = 1000;
+    fake_can().sent.clear();
+    processAndUpdate(0x514, {0xd2, 0x00, 0xfa, 0x4e, 0xf0, 0x00, 0x07});
+    processAndUpdate(0x514, {0xd2, 0x00, 0xfa, 0x4e, 0xf1, 0x01, 0xbe});
+    CHECK(wpl9StartCounter.last == 7446);
+}
+#endif
+
+// The profile flag and the compile-time define must agree, or the counter tests above silently vanish.
+TEST_CASE("display counter profile flag matches the compile-time define", "[wpl9-counters]") {
+#ifdef HA_HAS_WPM_DISPLAY_COUNTERS
+    CHECK(kModel.wpmDisplayCounters);
+#else
+    CHECK_FALSE(kModel.wpmDisplayCounters);
+#endif
+#if HA_MODEL_ID == HA_MODEL_ID_wpla7
+    // #119: display counters yes, WPL9 mode labels no (the display shows the WPM3 names).
+    CHECK(kModel.wpmDisplayCounters);
+    CHECK_FALSE(kModel.wpmProgramLabels);
+#endif
+}
