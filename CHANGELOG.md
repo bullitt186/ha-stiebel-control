@@ -52,6 +52,13 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions: [Sem
 - Contributors: the format check (`tests/check_format.py`, also run by the agent stop hook) now fails
   when `git-clang-format` is not installed. Before, it reported "ok" without checking the C++ lines.
   Install the tools with `pip install -r requirements-ci.txt`.
+- **WPL 10 AC: the Delta T sensors published nothing.** The model requested `WPVORLAUFIST` from
+  the heating module but `RUECKLAUFISTTEMP` only from the boiler, and `deltaTInputs()` deliberately
+  pairs flow and return of **one** measuring circuit. The IWS pair was therefore never complete and
+  `delta_t_continuous` / `delta_t_running` stayed at the retained values of the previous firmware
+  (0.30 / −2.20 K), which looked like working sensors. The heating module answers 0x0016 with the
+  return temperature (25.4 °C on 2026-12-08), so the model now polls it there. The two measuring
+  circuits are not mixed anymore.
 
 ### Upgrade notes — WPL-A 07 (`wpla7`) display counters
 
