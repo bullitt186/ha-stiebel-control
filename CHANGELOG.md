@@ -18,6 +18,15 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions: [Sem
   NHZ heat meters stay at 0. The `wpl9` mode labels (`wpmProgramLabels`) are not enabled for `wpla7`, which
   keeps the WPM3 names.
 
+### Fixed
+
+- **`make check` no longer breaks the following `make compile` or `make upload`.** The classic-ESP32
+  variant compiled into the same build directory as the ESP32-S3 (every entry point is named
+  `heatingpump`), so the S3 build left behind failed the next S3 build with "IDF_TARGET 'esp32' in
+  CMake cache does not match currently selected IDF_TARGET 'esp32s3'" until the directory was
+  deleted by hand. `compile-esp32` and the deprecated `compile-s2` alias now build into
+  `.esphome/build-esp32`.
+
 ### Upgrade notes — WPL-A 07 (`wpla7`) display counters
 
 - The energy total/day sensors of `wpla7` use the `stiebel_calculated_wpl9_*` unique IDs and
