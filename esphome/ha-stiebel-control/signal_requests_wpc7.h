@@ -20,10 +20,11 @@
  *   signal entirely. No direct compressor-power equivalent is known for
  *   WPC7 yet; BETRIEBS_STATUS_WPC7 is requested below as a raw bitmask for
  *   future per-bit decoding.
- * - The 6 base energy-counter signals (EL_AUFNAHMELEISTUNG_*, WAERMEERTRAG_*)
- *   are also targeted at cm_heizmodul in the base set and likely won't
- *   respond on WPC7 either; COP sensors will probably stay unpublished
- *   until this is verified/fixed by someone with real hardware.
+ * - Energy counters (verified 2026-12-09 on a WPC7): this model has no
+ *   HEIZMODUL node (0x500), so ELECTRIC_ENERGY_MEMBER / THERMAL_ENERGY_MEMBER
+ *   are redefined to cm_other below and SIGNAL_REQUESTS_ENERGY_IWS is added.
+ *   SUM_KWH and TAG_WH/TAG_KWH deliver live values; the SUM_MWH counters only
+ *   move at 1000 kWh boundaries, so a short test cannot observe them changing.
  * - A few signals below reuse existing ElsterTable.h rows whose Type
  *   differs from what the source project documents for TTF07c (index
  *   matches, type doesn't) — flagged inline. The existing Type was kept
@@ -36,8 +37,17 @@
 #include "config.h"
 #include "signal_requests_base.h"
 
+// WPC7 has no HEIZMODUL node (0x500), so the shared energy-counter signals
+// must be queried from the members that do answer: KESSEL and MANAGER.
+// cm_other sends to all three members; the responding one delivers the value.
+#undef ELECTRIC_ENERGY_MEMBER
+#undef THERMAL_ENERGY_MEMBER
+#define ELECTRIC_ENERGY_MEMBER cm_other
+#define THERMAL_ENERGY_MEMBER  cm_other
+
 extern const SignalRequest signalRequests[] = {
     SIGNAL_REQUESTS_BASE   // date/time, EVU lock, operating mode, energy counters
+    SIGNAL_REQUESTS_ENERGY_IWS   // daily and total energy counters — verified on WPC7
 
     // ========================================================================
     // WPC7-SPECIFIC: signals queried from KESSEL (0x180)
