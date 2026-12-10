@@ -44,12 +44,19 @@ compile:
 	cd esphome && esphome compile heatingpump.yaml
 
 # Compile the classic ESP32 (esp32dev, 4 MB) / MCP2515 variant
+#
+# ESPHOME_BUILD_PATH gives this variant its own build directory. Every entry point uses
+# device_name "heatingpump", so without it they share .esphome/build/heatingpump and swap
+# IDF_TARGET in place: `make check` then leaves the esp32 build there, and the next S3 build
+# (`make compile`, `make upload`) fails with "IDF_TARGET 'esp32' in CMake cache does not
+# match currently selected IDF_TARGET 'esp32s3'" until the directory is deleted by hand.
 compile-esp32:
-	cd esphome && esphome compile ci_heatingpump_esp32.yaml
+	cd esphome && ESPHOME_BUILD_PATH=build-esp32 esphome compile ci_heatingpump_esp32.yaml
 
-# Deprecated name: same board via the old board_esp32s2.yaml alias (it was never an ESP32-S2)
+# Deprecated name: same board via the old board_esp32s2.yaml alias (it was never an ESP32-S2).
+# Same IDF target, so it shares the classic-ESP32 build directory.
 compile-s2:
-	cd esphome && esphome compile ci_heatingpump_s2.yaml
+	cd esphome && ESPHOME_BUILD_PATH=build-esp32 esphome compile ci_heatingpump_s2.yaml
 
 # Full firmware quality gate — both board variants must compile cleanly,
 # and the deprecated board_esp32s2.yaml alias must still resolve
