@@ -7,6 +7,15 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions: [Sem
 
 ## [Unreleased]
 
+### Added
+
+- `wpc7` energy counters and COP: the model has no HEIZMODUL node (0x500), so the shared
+  `EL_AUFNAHMELEISTUNG_*` / `WAERMEERTRAG_*` signals are queried via `cm_other` and
+  `SIGNAL_REQUESTS_ENERGY_IWS` is added to the WPC7 table. Verified on a WPC7 on 2026-12-09:
+  the SUM_KWH and TAG_WH/TAG_KWH counters deliver live values, and the calculated energy
+  totals publish. The SUM_MWH counters change only at 1000 kWh boundaries, so a short test
+  cannot observe them; COP was previously unpublished on this model.
+
 ### Changed
 
 - `wpla7` reads the WPM display counters (`wpmDisplayCounters`, `HA_HAS_WPM_DISPLAY_COUNTERS`) from

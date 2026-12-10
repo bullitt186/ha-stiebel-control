@@ -1,7 +1,11 @@
 {
-  "description": "Required topics for WPC7 / Stiebel WPC-07cool / Tecalor TTF07c. UNVERIFIED — ported from community project kr0ner/OneESP32ToRuleThemAll desk research, no physical hardware tested. Stub — populate/correct after verifying on real hardware. See tests/models/wpl13e_smoke.json for the expected format.",
+  "description": "Required topics for WPC7 / Stiebel WPC-07cool / Tecalor TTF07c. Partially verified on hardware 2026-12-09: base signals and energy counters respond via cm_other (no HEIZMODUL on this model); the calculated energy totals publish. SUM_MWH resolution is too coarse to observe in a short test. See tests/models/wpl13e_smoke.json for the expected format.",
   "required_topics": [
     "{root}/KESSEL/SPEICHERISTTEMP/state",
-    "{root}/KESSEL/QUELLE_IST/state"
+    "{root}/KESSEL/QUELLE_IST/state",
+    "{root}/calculated/energie_heiz_total_kwh/state",
+    "{root}/calculated/energie_ww_total_kwh/state",
+    "{root}/calculated/waerme_heiz_total_kwh/state",
+    "{root}/calculated/waerme_ww_total_kwh/state"
   ]
 }
