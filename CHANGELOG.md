@@ -25,7 +25,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions: [Sem
   `SCHALTFKT_IWS` bit `0x0100`, which was set in the reversal defrosts recorded from 2026-11-22 to
   2026-12-06 and almost never outside them. Nothing to do after the update; the raw value appears as
   a new sensor. ([#172](https://github.com/bullitt186/ha-stiebel-control/issues/172), thanks to
-  @SolderAndSyntax)
+  @SolderAndSyntax, [#178](https://github.com/bullitt186/ha-stiebel-control/pull/178))
 
 ### Upgrade notes — WPL-A 07 (`wpla7`) display counters
 
