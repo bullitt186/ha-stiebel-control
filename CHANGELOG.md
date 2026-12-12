@@ -18,6 +18,15 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions: [Sem
   NHZ heat meters stay at 0. The `wpl9` mode labels (`wpmProgramLabels`) are not enabled for `wpla7`, which
   keeps the WPM3 names.
 
+### Fixed
+
+- TTL 33 (`ttl33`): "Abtauung läuft" was on for most of the heating time in 2.9.0, because
+  `BETRIEBS_STATUS` bit `0x0040` is set during normal heating. It now comes from KESSEL
+  `SCHALTFKT_IWS` bit `0x0100`, which was set in the reversal defrosts recorded from 2026-11-22 to
+  2026-12-06 and almost never outside them. Nothing to do after the update; the raw value appears as
+  a new sensor. ([#172](https://github.com/bullitt186/ha-stiebel-control/issues/172), thanks to
+  @SolderAndSyntax, [#178](https://github.com/bullitt186/ha-stiebel-control/pull/178))
+
 ### Upgrade notes — WPL-A 07 (`wpla7`) display counters
 
 - The energy total/day sensors of `wpla7` use the `stiebel_calculated_wpl9_*` unique IDs and
