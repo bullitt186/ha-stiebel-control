@@ -22,9 +22,11 @@
  *   future per-bit decoding.
  * - Energy counters (verified 2026-12-09 on a WPC7): this model has no
  *   HEIZMODUL node (0x500), so ELECTRIC_ENERGY_MEMBER / THERMAL_ENERGY_MEMBER
- *   are redefined to cm_other below and SIGNAL_REQUESTS_ENERGY_IWS is added.
- *   SUM_KWH and TAG_WH/TAG_KWH deliver live values; the SUM_MWH counters only
- *   move at 1000 kWh boundaries, so a short test cannot observe them changing.
+ *   are redefined to cm_kessel below and SIGNAL_REQUESTS_ENERGY_IWS is added.
+ *   KESSEL (0x180) answers SUM_KWH and TAG_WH/TAG_KWH live; MANAGER (0x480)
+ *   mirrors the same values, so KESSEL alone is queried to avoid duplicate
+ *   entities and a second answer overwriting the value. The SUM_MWH counters
+ *   only move at 1000 kWh boundaries, so a short test cannot observe them.
  * - A few signals below reuse existing ElsterTable.h rows whose Type
  *   differs from what the source project documents for TTF07c (index
  *   matches, type doesn't) — flagged inline. The existing Type was kept
@@ -38,13 +40,17 @@
 #include "signal_requests_base.h"
 
 // WPC7 has no HEIZMODUL node (0x500), so the shared energy-counter signals
-// must be queried from the members that do answer: KESSEL and MANAGER.
-// cm_other sends to all three members; the responding one delivers the value.
+// are queried from KESSEL (0x180). MANAGER mirrors the same values; asking
+// both would create duplicate entities and let the last answer overwrite
+// the value (the COP stores counters by signal name only).
 #undef ELECTRIC_ENERGY_MEMBER
 #undef THERMAL_ENERGY_MEMBER
-#define ELECTRIC_ENERGY_MEMBER cm_other
-#define THERMAL_ENERGY_MEMBER  cm_other
+#define ELECTRIC_ENERGY_MEMBER cm_kessel
+#define THERMAL_ENERGY_MEMBER  cm_kessel
 
+// Hand-aligned table: clang-format would re-pad every row of the existing
+// WPC7 block. Keep the alignment, as in the other model tables.
+// clang-format off
 extern const SignalRequest signalRequests[] = {
     SIGNAL_REQUESTS_BASE   // date/time, EVU lock, operating mode, energy counters
     SIGNAL_REQUESTS_ENERGY_IWS   // daily and total energy counters — verified on WPC7
@@ -128,6 +134,8 @@ extern const SignalRequest signalRequests[] = {
     {"RAUMFEUCHTE",                FREQ_10MIN, cm_bedienmodul_2},
     {"RAUMEINFLUSS",               FREQ_10MIN, cm_bedienmodul_2},  // TTF07c expects et_little_endian (row has et_default) — unverified
 };
+
+// clang-format on
 
 extern const size_t SIGNAL_REQUEST_COUNT_VALUE = sizeof(signalRequests) / sizeof(SignalRequest);
 
