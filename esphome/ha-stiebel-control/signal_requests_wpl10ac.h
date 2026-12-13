@@ -29,6 +29,7 @@
 #include "config.h"
 #include "signal_requests_base.h"
 
+// clang-format off: hand-aligned table, one changed row would reformat all of it (AGENTS.md)
 extern const SignalRequest signalRequests[] = {
     SIGNAL_REQUESTS_BASE   // date/time, EVU lock, operating mode, energy counters
     {"WW_ECO",                     FREQ_1MIN,  cm_manager},  // DHW eco mode (was a YAML poller, #98)
@@ -48,8 +49,20 @@ extern const SignalRequest signalRequests[] = {
     // ========================================================================
     // HEATING MODULE (0x500) — compressor/defrost state, verified
     // ========================================================================
+    // Fault code of the heat pump module (IWS), decoded via ErrorList (0 = "Keine Stoerung").
+    // Raw reads 2026-12-08: 0x500 answers the real code (0x0000, no fault); MANAGER, KESSEL
+    // and KESSEL_CANB answer the placeholder 0x00fa on this index, so it is requested here only.
+    {"FEHLERMELDUNG",              FREQ_1MIN,  cm_heizmodul},
     {"VERDAMPFERTEMP",             FREQ_30S,   cm_heizmodul},
     {"ABTAUUNGAKTIV",              FREQ_1MIN,  cm_heizmodul},
+    {"STARTS_ABTAUUNG",            FREQ_30MIN, cm_heizmodul},
+    // 0 while a defrost runs (calculated abtauung_laeuft), the same source the WPL13E uses.
+    // Entity history 2026-12-09..11 on the WPL 10 AC: 14 duration->0 windows of 61..189 s and
+    // STARTS_ABTAUUNG incremented exactly once per window (14/14); raw reads match the values.
+    // ABTAUUNGAKTIV itself is no bool: 0x0061 carries 0x0200 while the compressor runs
+    // (raw read 2026-12-08, same finding as on the WPL13E), so the entity stays on its last
+    // decodable state; the running defrost is the calculated abtauung_laeuft sensor.
+    {"ZEITDAUER_LETZTE_ABTAUUNG",  FREQ_1MIN,  cm_heizmodul},
 
     // ========================================================================
     // ROOM SETPOINTS — single member (MANAGER) to avoid duplicate/-255 entities
@@ -62,6 +75,7 @@ extern const SignalRequest signalRequests[] = {
     // ========================================================================
     SIGNAL_REQUESTS_ENERGY_IWS   // daily and total energy counters (signal_requests_base.h)
 };
+// clang-format on
 
 extern const size_t SIGNAL_REQUEST_COUNT_VALUE = sizeof(signalRequests) / sizeof(SignalRequest);
 
