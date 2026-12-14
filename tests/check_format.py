@@ -10,6 +10,7 @@
 Usage: python3 tests/check_format.py [BASE]
 Exit code 0 = ok, 1 = problems found (clang-format prints the diff to apply).
 """
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -48,6 +49,11 @@ def main() -> int:
     print(f"shellcheck: {len(scripts)} scripts")
     if subprocess.run(["shellcheck", *scripts], cwd=ROOT).returncode != 0:
         ok = False
+
+    if shutil.which("git-clang-format") is None:
+        print("git-clang-format not found: pip install -r requirements-ci.txt", file=sys.stderr)
+        print("problems found")
+        return 1
 
     merge_base = git("merge-base", base, "HEAD").strip()
     result = subprocess.run(

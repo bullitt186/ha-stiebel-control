@@ -18,6 +18,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions: [Sem
   NHZ heat meters stay at 0. The `wpl9` mode labels (`wpmProgramLabels`) are not enabled for `wpla7`, which
   keeps the WPM3 names.
 
+### Fixed
+
+- Contributors: the format check (`tests/check_format.py`, also run by the agent stop hook) now fails
+  when `git-clang-format` is not installed. Before, it reported "ok" without checking the C++ lines.
+  Install the tools with `pip install -r requirements-ci.txt`.
+
 ### Upgrade notes — WPL-A 07 (`wpla7`) display counters
 
 - The energy total/day sensors of `wpla7` use the `stiebel_calculated_wpl9_*` unique IDs and
