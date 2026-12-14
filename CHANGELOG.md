@@ -33,6 +33,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions: [Sem
   hardware smoke run of this change on 2026-12-01 ([#119](https://github.com/bullitt186/ha-stiebel-control/issues/119), thanks to @bastard-GIT, [#169](https://github.com/bullitt186/ha-stiebel-control/pull/169)). The NHZ part is not checked on this unit: its
   NHZ heat meters stay at 0. The `wpl9` mode labels (`wpmProgramLabels`) are not enabled for `wpla7`, which
   keeps the WPM3 names.
+- **`make check` and `make compile`/`make upload` keep their own build directories.** The two board
+  variants share `.esphome/build/heatingpump` (every entry point is named `heatingpump`), so
+  alternating them swaps `IDF_TARGET` in place: ESPHome (2026.11.x) notices and cleans, so the
+  build stays correct, but every alternation pays a full clean rebuild (~30 s) instead of an
+  incremental one (~1 s). The classic-ESP32 variant and the deprecated `compile-s2` alias now
+  build into `.esphome/build-esp32`.
 
 ### Upgrade notes — WPL-A 07 (`wpla7`) display counters
 
