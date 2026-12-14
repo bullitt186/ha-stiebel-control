@@ -35,6 +35,10 @@ jobs:
         if: matrix.model == 'wpla7'
         run: make test-wpla7-polling
 
+      - name: Verify WPL 10 AC polling sources
+        if: matrix.model == 'wpl10ac'
+        run: make test-wpl10ac-polling
+
       - name: Verify test count (regression guard)
         run: |
           COUNT=$(./tests/run_tests --reporter compact 2>&1 | grep -c "passed")
