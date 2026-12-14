@@ -22,6 +22,13 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions: [Sem
   polled its input. Verified on the WPL 10 AC: ~41 h of entity history show 14 duration→0 windows
   of 61–189 s with `STARTS_ABTAUUNG` incremented exactly once per window (14/14), and the raw
   register reads match the entity values (143 s, 5534 starts).
+- `wpc7`: energy counters and COP are now available. This model has no HEIZMODUL node (0x500),
+  so the counters are read from KESSEL (0x180) instead; the daily and total heat and
+  electricity values and the calculated COP appear in Home Assistant. Verified on a WPC7
+  (2026-12-09). No action needed — the entities are created automatically. The SUM_MWH
+  counters only change at 1000 kWh boundaries, so a short test cannot observe them moving
+  ([#179](https://github.com/bullitt186/ha-stiebel-control/issues/179), thanks to
+  @sebastiankutschbach, [#175](https://github.com/bullitt186/ha-stiebel-control/pull/175)).
 
 ### Changed
 

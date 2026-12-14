@@ -1,7 +1,28 @@
 {
-  "description": "Required topics for WPC7 / Stiebel WPC-07cool / Tecalor TTF07c. UNVERIFIED — ported from community project kr0ner/OneESP32ToRuleThemAll desk research, no physical hardware tested. Stub — populate/correct after verifying on real hardware. See tests/models/wpl13e_smoke.json for the expected format.",
+  "description": "Required topics for WPC7 / Stiebel WPC-07cool / Tecalor TTF07c. Partially verified on hardware 2026-12-09: the model has no HEIZMODUL node (0x500), so the energy counters are polled from KESSEL (0x180); MANAGER (0x480) mirrors the same values with identical readings. SUM_KWH and TAG_WH/TAG_KWH deliver live values; the SUM_MWH counters only move at 1000 kWh boundaries, so a short test cannot observe them changing. All counter topics poll every 10 minutes: run the test with MQTT_WINDOW=720. SG Ready is unsupported (disable_sg_ready: \"true\") and there is no compressor-power signal on this model, so those common topics are excluded. See tests/models/wpl13e_smoke.json for the expected format.",
+  "excluded_common_topics": [
+    "{root}/MANAGER/SG_READY_STATE/state",
+    "{root}/HEIZMODUL/VERDICHTER/state",
+    "{root}/HEIZMODUL/EL_AUFNAHMELEISTUNG_HEIZ_SUM_MWH/state",
+    "{root}/HEIZMODUL/EL_AUFNAHMELEISTUNG_WW_SUM_MWH/state",
+    "{root}/HEIZMODUL/WAERMEERTRAG_HEIZ_SUM_MWH/state",
+    "{root}/HEIZMODUL/WAERMEERTRAG_WW_SUM_MWH/state",
+    "{root}/calculated/compressor_active/state"
+  ],
   "required_topics": [
     "{root}/KESSEL/SPEICHERISTTEMP/state",
-    "{root}/KESSEL/QUELLE_IST/state"
+    "{root}/KESSEL/QUELLE_IST/state",
+    "{root}/KESSEL/EL_AUFNAHMELEISTUNG_HEIZ_SUM_MWH/state",
+    "{root}/KESSEL/EL_AUFNAHMELEISTUNG_HEIZ_SUM_KWH/state",
+    "{root}/KESSEL/EL_AUFNAHMELEISTUNG_WW_SUM_MWH/state",
+    "{root}/KESSEL/EL_AUFNAHMELEISTUNG_WW_SUM_KWH/state",
+    "{root}/KESSEL/WAERMEERTRAG_HEIZ_SUM_MWH/state",
+    "{root}/KESSEL/WAERMEERTRAG_HEIZ_SUM_KWH/state",
+    "{root}/KESSEL/WAERMEERTRAG_WW_SUM_MWH/state",
+    "{root}/KESSEL/WAERMEERTRAG_WW_SUM_KWH/state",
+    "{root}/calculated/energie_heiz_total_kwh/state",
+    "{root}/calculated/energie_ww_total_kwh/state",
+    "{root}/calculated/waerme_heiz_total_kwh/state",
+    "{root}/calculated/waerme_ww_total_kwh/state"
   ]
 }
