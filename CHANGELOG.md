@@ -40,6 +40,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions: [Sem
   incremental one (~1 s). The classic-ESP32 variant and the deprecated `compile-s2` alias now
   build into `.esphome/build-esp32`.
 
+### Fixed
+
+- Contributors: the format check (`tests/check_format.py`, also run by the agent stop hook) now fails
+  when `git-clang-format` is not installed. Before, it reported "ok" without checking the C++ lines.
+  Install the tools with `pip install -r requirements-ci.txt`.
+
 ### Upgrade notes — WPL-A 07 (`wpla7`) display counters
 
 - The energy total/day sensors of `wpla7` use the `stiebel_calculated_wpl9_*` unique IDs and
