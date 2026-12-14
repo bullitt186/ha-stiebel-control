@@ -16,7 +16,7 @@ int main() {
         const auto& r = signalRequests[i];
         if (strcmp(r.signalName, "ZEITDAUER_LETZTE_ABTAUUNG") == 0) {
             assert(r.member == cm_heizmodul);
-            assert(r.frequency == FREQ_1MIN);   // a defrost lasts ~3.6 min
+            assert(r.frequency == FREQ_1MIN);  // a defrost lasts ~3.6 min
             defrostDuration = true;
         }
         if (strcmp(r.signalName, "STARTS_ABTAUUNG") == 0) {
@@ -25,7 +25,7 @@ int main() {
             defrostStarts = true;
         }
         if (strcmp(r.signalName, "FEHLERMELDUNG") == 0) {
-            assert(r.member == cm_heizmodul);   // not the placeholder-answering members
+            assert(r.member == cm_heizmodul);  // not the placeholder-answering members
             assert(r.frequency == FREQ_1MIN);
             faultCode = true;
         }
