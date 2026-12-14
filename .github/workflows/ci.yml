@@ -35,6 +35,10 @@ jobs:
         if: matrix.model == 'wpla7'
         run: make test-wpla7-polling
 
+      - name: Verify WPL 10 AC polling sources
+        if: matrix.model == 'wpl10ac'
+        run: make test-wpl10ac-polling
+
       - name: Verify WPC7 polling sources
         if: matrix.model == 'wpc7'
         run: make test-wpc7-polling

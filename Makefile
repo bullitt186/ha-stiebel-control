@@ -91,6 +91,12 @@ test-wpla7-polling:
 	$(CXX) $(CXXFLAGS) -DHA_DEVICE_MODEL=wpla7 tests/wpla7_polling_test.cpp $(ELSTER_SRCS) -o tests/run_wpla7_polling
 	./tests/run_wpla7_polling
 
+# Compile the actual WPL 10 AC request table, independently of the unit-test stub.
+.PHONY: test-wpl10ac-polling
+test-wpl10ac-polling:
+	$(CXX) $(CXXFLAGS) -DHA_DEVICE_MODEL=wpl10ac tests/wpl10ac_polling_test.cpp $(ELSTER_SRCS) -o tests/run_wpl10ac_polling
+	./tests/run_wpl10ac_polling
+
 # Compile the actual WPC7 request table, independently of the unit-test stub.
 .PHONY: test-wpc7-polling
 test-wpc7-polling:
@@ -121,7 +127,7 @@ $(TEST_BIN): $(TEST_SRCS) $(TEST_EXTRA_OBJS) $(ELSTER_OBJS) $(TEST_HDRS) $(TEST_
 	$(CXX) $(CXXFLAGS) $(TEST_SRCS) $(TEST_EXTRA_OBJS) $(ELSTER_OBJS) -o $(TEST_BIN)
 
 clean-tests:
-	rm -f $(TEST_BIN) tests/run_wpl9_polling tests/run_wpla7_polling tests/run_wpc7_polling $(TEST_EXTRA_OBJS) $(ELSTER_OBJS) $(TEST_FLAGS_STAMP)
+	rm -f $(TEST_BIN) tests/run_wpl9_polling tests/run_wpla7_polling tests/run_wpl10ac_polling tests/run_wpc7_polling $(TEST_EXTRA_OBJS) $(ELSTER_OBJS) $(TEST_FLAGS_STAMP)
 
 # ── Mutation testing (Mull) ──────────────────────────────────────────────────
 

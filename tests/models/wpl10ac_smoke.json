@@ -1,5 +1,5 @@
 {
-  "description": "Required topics for WPL 10 AC (air-source, WPM3). Verified on hardware 2026-10-04. Requires the WPM3 display / CAN B connection at 50 kbps; DHW/boiler and room values are only exposed there. Boiler reads use the normal ComfortSoft sender (0x680). Room actual temp + humidity (0x4ec7/0x4ec8) are broadcast passively by the room sensor node (0x401).",
+  "description": "Required topics for WPL 10 AC (air-source, WPM3). Verified on hardware 2026-10-04, 2026-12-08 and 2026-12-11. Requires the WPM3 display / CAN B connection at 50 kbps; DHW/boiler and room values are only exposed there. Boiler reads use the normal ComfortSoft sender (0x680). Room actual temp + humidity (0x4ec7/0x4ec8) are broadcast passively by the room sensor node (0x401). ZEITDAUER_LETZTE_ABTAUUNG answers on HEIZMODUL, so the running defrost is derived from the duration (0 while a defrost runs, the same source the WPL13E uses): entity history 2026-12-09..11 showed 14 duration→0 windows of 61–189 s and STARTS_ABTAUUNG incremented exactly once per window (14/14), and the raw reads match the entity values (143 s, 5534 starts). ABTAUUNGAKTIV stays requested (existing entity, removal is a separate maintainer decision): 0x0061 carries 0x0200 while the compressor runs (raw read 2026-12-08, same finding as on the WPL13E), so the running defrost is reported by the calculated abtauung_laeuft sensor. FEHLERMELDUNG is requested from HEIZMODUL only: raw reads 2026-12-08 showed 0x500 answering the real code (0x0000) while MANAGER, KESSEL and KESSEL_CANB answer the placeholder 0x00fa on that index.",
   "required_topics": [
     "{root}/KESSEL/SPEICHERISTTEMP/state",
     "{root}/KESSEL/SPEICHERSOLLTEMP/state",
@@ -13,6 +13,9 @@
     "{root}/RAUMFERNFUEHLER_2/RAUMISTTEMP/state",
     "{root}/RAUMFERNFUEHLER_2/FEUCHTE/state",
     "{root}/HEIZMODUL/VERDAMPFERTEMP/state",
-    "{root}/HEIZMODUL/ABTAUUNGAKTIV/state"
+    "{root}/HEIZMODUL/FEHLERMELDUNG/state",
+    "{root}/HEIZMODUL/ABTAUUNGAKTIV/state",
+    "{root}/HEIZMODUL/ZEITDAUER_LETZTE_ABTAUUNG/state",
+    "{root}/calculated/abtauung_laeuft/state"
   ]
 }
