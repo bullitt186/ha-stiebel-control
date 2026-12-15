@@ -25,7 +25,7 @@ ROW = re.compile(r'\{\s*"([A-Z0-9_]+)"\s*,\s*FREQ_[A-Z0-9_]+\s*,\s*(cm_[a-z0-9_]
 # model -> why its pair is still split
 KNOWN_GAPS = {
     "wpl9": "flow from KESSEL, return from MANAGER",
-    "wpla7": "flow from KESSEL, return from HEIZMODUL_WPL",
+    "ttl33": "return from KESSEL, no flow register requested at all",
 }
 
 
@@ -42,16 +42,18 @@ def main() -> int:
         requests = rows(path)
         flow = {member for name, member in requests if name == "WPVORLAUFIST"}
         ret = {member for name, member in requests if name == "RUECKLAUFISTTEMP"}
-        missing = flow - ret
-        if not missing:
+        # deltaTInputs() pairs the IWS member first and falls back to other members;
+        # one member with both registers is enough, fallback pairs may stay incomplete.
+        complete = flow & ret
+        if complete:
             if model in KNOWN_GAPS:
                 problems.append(f"{model}: listed in KNOWN_GAPS but its pair is complete — remove the entry")
             continue
         if model in KNOWN_GAPS:
             continue
         problems.append(
-            f"{model}: WPVORLAUFIST from {sorted(flow)} but no RUECKLAUFISTTEMP from the same member "
-            f"({sorted(missing)}) — delta_t_continuous/running never publish")
+            f"{model}: WPVORLAUFIST from {sorted(flow)} but RUECKLAUFISTTEMP only from "
+            f"{sorted(ret)} — no member has both, delta_t_continuous/running never publish")
 
     for line in problems:
         print(line)

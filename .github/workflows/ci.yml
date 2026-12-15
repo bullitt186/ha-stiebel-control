@@ -294,6 +294,9 @@ jobs:
       - name: Check firmware module includes (no cycles, main header size, common.yaml list)
         run: python3 tests/check_modules.py
 
+      - name: Check Delta T pair completeness per model
+        run: python3 tests/check_signal_requests.py
+
       - name: Validate YAML files
         run: |
           yamllint -d '{extends: relaxed, rules: {line-length: {max: 120}}}' \

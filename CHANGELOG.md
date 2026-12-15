@@ -59,6 +59,13 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions: [Sem
   (0.30 / −2.20 K), which looked like working sensors. The heating module answers 0x0016 with the
   return temperature (25.4 °C on 2026-12-08), so the model now polls it there. The two measuring
   circuits are not mixed anymore.
+- **WPL-A 07: the Delta T sensors publish again.** The model asked for `WPVORLAUFIST` from the
+  boiler and `RUECKLAUFISTTEMP` from HEIZMODUL_WPL (0x514), so no member had both and the sensors
+  sat on one frozen retained value (3.40 K since 2026-12-10). Both registers answer on the heating
+  module (raw reads 2026-12-14: flow 31.9 °C, return 28.5 °C; the boiler return is 0x8000), so the
+  pair now comes from `cm_heizmodul`. The existing boiler flow and HEIZMODUL_WPL return entities
+  stay; the name matching in the receive path is unchanged.
+  See [#182](https://github.com/bullitt186/ha-stiebel-control/issues/182).
 
 ### Upgrade notes — WPL-A 07 (`wpla7`) display counters
 
