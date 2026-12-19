@@ -19,7 +19,7 @@ jobs:
     name: Unit Tests (${{ matrix.model }})
     strategy:
       matrix:
-        model: [test_model, wpl9, wpl10ac, wpl13e, wpl17, wpf10, ttl33, wpl18e, wpla7]
+        model: [test_model, wpl9, wpl10ac, wpl13e, wpl17, wpf10, ttl33, wpl18e, wpla7, wpc7]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -34,6 +34,14 @@ jobs:
       - name: Verify WPL-A 07 polling sources
         if: matrix.model == 'wpla7'
         run: make test-wpla7-polling
+
+      - name: Verify WPL 10 AC polling sources
+        if: matrix.model == 'wpl10ac'
+        run: make test-wpl10ac-polling
+
+      - name: Verify WPC7 polling sources
+        if: matrix.model == 'wpc7'
+        run: make test-wpc7-polling
 
       - name: Verify test count (regression guard)
         run: |

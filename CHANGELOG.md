@@ -7,6 +7,29 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions: [Sem
 
 ## [Unreleased]
 
+### Added
+
+- **WPL 10 AC: the fault code is visible in Home Assistant.** The model polls `FEHLERMELDUNG`
+  (0x0001) once a minute from the heating module, the same source the WPL13E and TTL 33 use, and
+  publishes the code as its plain text from the `ErrorList` ("Keine Stoerung" while there is no
+  fault); the entity's `attributes` topic carries a short remedy. Raw reads on 2026-12-08 showed the
+  heating module answering the real code while the manager, the boiler and the CAN-B boiler return
+  the placeholder `0x00fa`, so only 0x500 is polled and the entity does not sit on a fake code.
+- **WPL 10 AC: "Abtauung läuft" now reports a running defrost.** The model polls
+  `ZEITDAUER_LETZTE_ABTAUUNG` (0x0807, 1/min) and `STARTS_ABTAUUNG` (0x0806, every 30 min) from the
+  heating module, the same source the WPL13E uses: the duration is 0 while a defrost runs. The
+  calculated binary sensor existed for every model but could never switch on here, because nothing
+  polled its input. Verified on the WPL 10 AC: ~41 h of entity history show 14 duration→0 windows
+  of 61–189 s with `STARTS_ABTAUUNG` incremented exactly once per window (14/14), and the raw
+  register reads match the entity values (143 s, 5534 starts).
+- `wpc7`: energy counters and COP are now available. This model has no HEIZMODUL node (0x500),
+  so the counters are read from KESSEL (0x180) instead; the daily and total heat and
+  electricity values and the calculated COP appear in Home Assistant. Verified on a WPC7
+  (2026-12-09). No action needed — the entities are created automatically. The SUM_MWH
+  counters only change at 1000 kWh boundaries, so a short test cannot observe them moving
+  ([#179](https://github.com/bullitt186/ha-stiebel-control/issues/179), thanks to
+  @sebastiankutschbach, [#175](https://github.com/bullitt186/ha-stiebel-control/pull/175)).
+
 ### Changed
 
 - `wpla7` reads the WPM display counters (`wpmDisplayCounters`, `HA_HAS_WPM_DISPLAY_COUNTERS`) from
@@ -17,6 +40,18 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions: [Sem
   hardware smoke run of this change on 2026-12-01 ([#119](https://github.com/bullitt186/ha-stiebel-control/issues/119), thanks to @bastard-GIT, [#169](https://github.com/bullitt186/ha-stiebel-control/pull/169)). The NHZ part is not checked on this unit: its
   NHZ heat meters stay at 0. The `wpl9` mode labels (`wpmProgramLabels`) are not enabled for `wpla7`, which
   keeps the WPM3 names.
+- **`make check` and `make compile`/`make upload` keep their own build directories.** The two board
+  variants share `.esphome/build/heatingpump` (every entry point is named `heatingpump`), so
+  alternating them swaps `IDF_TARGET` in place: ESPHome (2026.11.x) notices and cleans, so the
+  build stays correct, but every alternation pays a full clean rebuild (~30 s) instead of an
+  incremental one (~1 s). The classic-ESP32 variant and the deprecated `compile-s2` alias now
+  build into `.esphome/build-esp32`.
+
+### Fixed
+
+- Contributors: the format check (`tests/check_format.py`, also run by the agent stop hook) now fails
+  when `git-clang-format` is not installed. Before, it reported "ok" without checking the C++ lines.
+  Install the tools with `pip install -r requirements-ci.txt`.
 
 ### Fixed
 

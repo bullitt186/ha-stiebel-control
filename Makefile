@@ -1,4 +1,5 @@
 .PHONY: compile compile-esp32 compile-s2 check logs upload config test test-all clean-tests smoke-test capture-baseline \
+        test-wpl9-polling test-wpla7-polling test-wpc7-polling \
         mutate mutate-all FORCE
 
 # Extract model and MQTT credentials from local config files
@@ -44,12 +45,20 @@ compile:
 	cd esphome && esphome compile heatingpump.yaml
 
 # Compile the classic ESP32 (esp32dev, 4 MB) / MCP2515 variant
+#
+# ESPHOME_BUILD_PATH gives this variant its own build directory. Every entry point uses
+# device_name "heatingpump", so without it they share .esphome/build/heatingpump and
+# alternate targets swap IDF_TARGET in place: ESPHome (2026.11.x) notices and cleans,
+# so the build stays correct, but every alternation of `make check`, `make compile`
+# and `make upload` pays a full clean rebuild (~30 s) instead of an incremental one
+# (~1 s). With separate directories both caches stay warm.
 compile-esp32:
-	cd esphome && esphome compile ci_heatingpump_esp32.yaml
+	cd esphome && ESPHOME_BUILD_PATH=build-esp32 esphome compile ci_heatingpump_esp32.yaml
 
-# Deprecated name: same board via the old board_esp32s2.yaml alias (it was never an ESP32-S2)
+# Deprecated name: same board via the old board_esp32s2.yaml alias (it was never an ESP32-S2).
+# Same IDF target, so it shares the classic-ESP32 build directory.
 compile-s2:
-	cd esphome && esphome compile ci_heatingpump_s2.yaml
+	cd esphome && ESPHOME_BUILD_PATH=build-esp32 esphome compile ci_heatingpump_s2.yaml
 
 # Full firmware quality gate — both board variants must compile cleanly,
 # and the deprecated board_esp32s2.yaml alias must still resolve
@@ -90,6 +99,18 @@ test-wpla7-polling:
 	$(CXX) $(CXXFLAGS) -DHA_DEVICE_MODEL=wpla7 tests/wpla7_polling_test.cpp $(ELSTER_SRCS) -o tests/run_wpla7_polling
 	./tests/run_wpla7_polling
 
+# Compile the actual WPL 10 AC request table, independently of the unit-test stub.
+.PHONY: test-wpl10ac-polling
+test-wpl10ac-polling:
+	$(CXX) $(CXXFLAGS) -DHA_DEVICE_MODEL=wpl10ac tests/wpl10ac_polling_test.cpp $(ELSTER_SRCS) -o tests/run_wpl10ac_polling
+	./tests/run_wpl10ac_polling
+
+# Compile the actual WPC7 request table, independently of the unit-test stub.
+.PHONY: test-wpc7-polling
+test-wpc7-polling:
+	$(CXX) $(CXXFLAGS) -DHA_DEVICE_MODEL=wpc7 tests/wpc7_polling_test.cpp $(ELSTER_SRCS) -o tests/run_wpc7_polling
+	./tests/run_wpc7_polling
+
 TEST_EXTRA_OBJS = $(patsubst tests/%.cpp,tests/%.o,$(TEST_EXTRA))
 # Every object includes these headers (ElsterTable.h is compiled into KElsterTable.o)
 TEST_HDRS = $(wildcard esphome/ha-stiebel-control/*.h esphome/ha-stiebel-control/elster/*.h tests/*.h tests/*.inc tools/*.h)
@@ -114,7 +135,7 @@ $(TEST_BIN): $(TEST_SRCS) $(TEST_EXTRA_OBJS) $(ELSTER_OBJS) $(TEST_HDRS) $(TEST_
 	$(CXX) $(CXXFLAGS) $(TEST_SRCS) $(TEST_EXTRA_OBJS) $(ELSTER_OBJS) -o $(TEST_BIN)
 
 clean-tests:
-	rm -f $(TEST_BIN) tests/run_wpl9_polling tests/run_wpla7_polling $(TEST_EXTRA_OBJS) $(ELSTER_OBJS) $(TEST_FLAGS_STAMP)
+	rm -f $(TEST_BIN) tests/run_wpl9_polling tests/run_wpla7_polling tests/run_wpl10ac_polling tests/run_wpc7_polling $(TEST_EXTRA_OBJS) $(ELSTER_OBJS) $(TEST_FLAGS_STAMP)
 
 # ── Mutation testing (Mull) ──────────────────────────────────────────────────
 
