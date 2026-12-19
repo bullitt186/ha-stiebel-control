@@ -41,6 +41,10 @@
 #if HA_MODEL_ID == HA_MODEL_ID_wpl13e || HA_MODEL_ID == HA_MODEL_ID_wpl18e || HA_MODEL_ID == HA_MODEL_ID_ttl33
   #define HA_CONTROLLER_WPMW2
 #endif
+// KESSEL SCHALTFKT_IWS is polled as the defrost source (TTL 33, #172); blacklisted on all other models
+#if HA_MODEL_ID == HA_MODEL_ID_ttl33
+#define HA_HAS_DEFROST_SCHALTFKT_IWS
+#endif
 // Display-confirmed WPM counter family at 0x514: electrical and lifetime counters (WPL9, WPL-A 07 #119).
 #if HA_MODEL_ID == HA_MODEL_ID_wpl9 || HA_MODEL_ID == HA_MODEL_ID_wpla7
 #define HA_HAS_WPM_DISPLAY_COUNTERS
@@ -84,7 +88,7 @@ struct ModelProfile {
     bool compressorFromKessel;    // HEIZMODUL answers VERDICHTER with placeholders; the compressor
                                   // state comes from KESSEL BETRIEBS_STATUS (TTL 33, #68, #83, #131)
     bool defrostFromKessel;       // HEIZMODUL answers ZEITDAUER_LETZTE_ABTAUUNG with a placeholder;
-                                  // "defrost running" is KESSEL BETRIEBS_STATUS bit 0x0040 (TTL 33, #136)
+                                  // "defrost running" is KESSEL SCHALTFKT_IWS bit 0x0100 (TTL 33, #172)
 
     bool wpmProgramLabels = false;    // WPL9 controller mode vocabulary
     bool wpmDisplayCounters = false;  // WPM counter family at 0x514

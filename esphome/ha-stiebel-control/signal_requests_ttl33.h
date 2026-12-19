@@ -35,6 +35,7 @@
 #include "config.h"
 #include "signal_requests_base.h"
 
+// clang-format off: hand-aligned table, one changed row would reformat all of it (AGENTS.md)
 extern const SignalRequest signalRequests[] = {
     SIGNAL_REQUESTS_BASE   // date/time, EVU lock, operating mode, energy counters
     {"WW_ECO",                     FREQ_1MIN,  cm_manager},  // DHW eco mode (was a YAML poller, #98)
@@ -172,7 +173,8 @@ extern const SignalRequest signalRequests[] = {
     {"PUMPENSTATUS",               FREQ_1MIN,  cm_kessel},
     {"HZK_PUMPE",                  FREQ_1MIN,  cm_kessel},
     {"WP_PUMPENSTATUS",            FREQ_30S,   cm_kessel},          // bit field, not used for the compressor state
-    {"BETRIEBS_STATUS",            FREQ_30S,   cm_kessel},          // bits 0x0001/0x0002 = compressors (compressor_active), 0x0040 = defrost (#136)
+    {"BETRIEBS_STATUS",            FREQ_30S,   cm_kessel},          // bits 0x0001/0x0002 = compressors (compressor_active)
+    {"SCHALTFKT_IWS",              FREQ_30S,   cm_kessel},          // bit 0x0100 = defrost (abtauung_laeuft, #172)
     {"ZWEITER_WE_STATUS",          FREQ_1MIN,  cm_manager},
     {"HEIZKREIS_STATUS",           FREQ_1MIN,  cm_manager},         // circuit 1
     {"HEIZKREIS_STATUS",           FREQ_1MIN,  cm_mischermodul_3},  // circuit 2
@@ -180,6 +182,7 @@ extern const SignalRequest signalRequests[] = {
     {"MISCHER_ZU",                 FREQ_1MIN,  cm_bedienmodul_3},
     {"FEHLERMELDUNG",              FREQ_1MIN,  cm_heizmodul},       // fault code, decoded via ErrorList
 };
+// clang-format on
 
 extern const size_t SIGNAL_REQUEST_COUNT_VALUE = sizeof(signalRequests) / sizeof(SignalRequest);
 
