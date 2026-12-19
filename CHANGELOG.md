@@ -53,8 +53,6 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions: [Sem
   when `git-clang-format` is not installed. Before, it reported "ok" without checking the C++ lines.
   Install the tools with `pip install -r requirements-ci.txt`.
 
-### Fixed
-
 - TTL 33 (`ttl33`): "Abtauung läuft" was on for most of the heating time in 2.9.0, because
   `BETRIEBS_STATUS` bit `0x0040` is set during normal heating. It now comes from KESSEL
   `SCHALTFKT_IWS` bit `0x0100`, which was set in the reversal defrosts recorded from 2026-11-22 to
