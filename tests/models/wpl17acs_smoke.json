@@ -1,0 +1,31 @@
+{
+  "description": "Required topics for WPL17 ACS (inverter, WPM4 firmware 449-08, CAN-B, X1.2, 50 kbps). Mirrors signal_requests_wpl17acs.h: the verified WPL17 ICS rows plus the inverter block on HEIZMODUL_WPL (0x514) — hot gas temp, high/low pressure (et_cent_val, hundredths of bar), defrost starts, compressor starts (thousands + remainder pairing via wpm_display_counters.h), compressor and aux-heater runtimes. RAUMSOLLTEMP_II/III are absent (single heating circuit). SG_READY_STATE is excluded because the reference installation runs with disable_sg_ready: \"true\"; MANAGER/WW_ECO (0x027e) is excluded like on WPL9/WPL-A 07: the manager answers -255, so no entity and no state topic is created. FREQ_10MIN topics (STARTS_ABTAUUNG, LAUFZEIT_VD_HEIZEN) need a 720s window; the request manager randomizes the first poll up to one full interval after boot.",
+  "excluded_common_topics": [
+    "{root}/MANAGER/SG_READY_STATE/state",
+    "{root}/MANAGER/WW_ECO/state"
+  ],
+  "required_topics": [
+    "{root}/KESSEL/AUSSENTEMP/state",
+    "{root}/KESSEL/PUMPENSTATUS/state",
+    "{root}/KESSEL_CANB/SPEICHERISTTEMP/state",
+    "{root}/KESSEL_CANB/SPEICHERSOLLTEMP/state",
+    "{root}/KESSEL_CANB/EINSTELL_SPEICHERSOLLTEMP/state",
+    "{root}/KESSEL_CANB/HEIZKURVE/state",
+    "{root}/KESSEL_CANB/RAUMSOLLTEMP_I/state",
+    "{root}/KESSEL_CANB/RAUMSOLLTEMP_NACHT/state",
+    "{root}/MANAGER/PROGRAMMSCHALTER/state",
+    "{root}/MANAGER/SOMMERBETRIEB/state",
+    "{root}/HEIZMODUL/WPVORLAUFIST/state",
+    "{root}/HEIZMODUL/RUECKLAUFISTTEMP/state",
+    "{root}/HEIZMODUL/VERDICHTER/state",
+    "{root}/HEIZMODUL_WPL/EL_AUFNAHMELEISTUNG_HEIZ_TAG_WH/state",
+    "{root}/HEIZMODUL_WPL/WAERMEERTRAG_HEIZ_TAG_WH/state",
+    "{root}/calculated/energie_heiz_total_kwh/state",
+    "{root}/calculated/waerme_heiz_total_kwh/state",
+    "{root}/HEIZMODUL_WPL/HEISSGAS_TEMP/state",
+    "{root}/HEIZMODUL_WPL/ANZEIGE_HOCHDRUCK/state",
+    "{root}/HEIZMODUL_WPL/ANZEIGE_NIEDERDRUCK/state",
+    "{root}/HEIZMODUL_WPL/STARTS_ABTAUUNG/state",
+    "{root}/HEIZMODUL_WPL/LAUFZEIT_VD_HEIZEN/state"
+  ]
+}

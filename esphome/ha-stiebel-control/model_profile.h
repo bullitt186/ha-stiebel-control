@@ -33,6 +33,7 @@
 #define HA_MODEL_ID_wpf10      8
 #define HA_MODEL_ID_ttl33      9
 #define HA_MODEL_ID_wpla7      10
+#define HA_MODEL_ID_wpl17acs   11
 
 #define HA_PP_CAT_(a, b) a##b
 #define HA_PP_CAT(a, b) HA_PP_CAT_(a, b)
@@ -68,10 +69,15 @@
   #define HA_CONTROLLER_WPLA
 #endif
 // WPL family registers (CAN-B models and WPM3) in the signal table
-#if HA_MODEL_ID == HA_MODEL_ID_wpl17 || HA_MODEL_ID == HA_MODEL_ID_wpl23 || \
+#if HA_MODEL_ID == HA_MODEL_ID_wpl17 || HA_MODEL_ID == HA_MODEL_ID_wpl23 ||  \
     HA_MODEL_ID == HA_MODEL_ID_wpl10ac || HA_MODEL_ID == HA_MODEL_ID_wpc7 || \
-    HA_MODEL_ID == HA_MODEL_ID_wpla7
-  #define HA_ELSTER_WPL_FAMILY
+    HA_MODEL_ID == HA_MODEL_ID_wpla7 || HA_MODEL_ID == HA_MODEL_ID_wpl17acs
+#define HA_ELSTER_WPL_FAMILY
+#endif
+// Pressure display in hundredths of bar (default: tenths). WPL17 ACS (inverter,
+// WPM4 449-08): raw 2217 = 21.59 bar, confirmed against the WPM display.
+#if HA_MODEL_ID == HA_MODEL_ID_wpl17acs
+#define HA_PRESSURE_CENTIVAL
 #endif
 
 #ifdef __cplusplus
@@ -110,6 +116,10 @@ inline constexpr ModelProfile kProfileWpl17  {false, false,   true,  true,  fals
 inline constexpr ModelProfile kProfileWpl18e {true,  false,   false, false, false,  false,    false,    false,        false,   false};
 inline constexpr ModelProfile kProfileTtl33  {true,  true,    false, false, false,  false,    false,    false,        true,    true};
 inline constexpr ModelProfile kProfileWpla7{false, false, true, false, true, false, false, true, false, false, false, true};
+// WPL17 ACS (inverter, WPM4 449-08): starts from the verified WPL17 ICS profile. The
+// inverter counters at 0x514 are read-only so far; wpmDisplayCounters stays false until
+// the display-counter pairing is confirmed on this hardware (ADR-0002).
+inline constexpr ModelProfile kProfileWpl17acs{false, false, true, true, false, true, false, false, false, false};
 
 #if HA_MODEL_ID == HA_MODEL_ID_wpl9
 inline constexpr const ModelProfile& kModel = kProfileWpl9;
@@ -123,6 +133,8 @@ inline constexpr const ModelProfile& kModel = kProfileWpl18e;
 inline constexpr const ModelProfile& kModel = kProfileTtl33;
 #elif HA_MODEL_ID == HA_MODEL_ID_wpla7
 inline constexpr const ModelProfile& kModel = kProfileWpla7;
+#elif HA_MODEL_ID == HA_MODEL_ID_wpl17acs
+inline constexpr const ModelProfile& kModel = kProfileWpl17acs;
 #else
 inline constexpr const ModelProfile& kModel = kProfileGeneric;
 #endif

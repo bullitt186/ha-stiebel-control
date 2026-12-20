@@ -1958,8 +1958,8 @@ TEST_CASE("writableNumbers: WPMW II parameters are only offered on wpl13e and tt
                             "BIVALENTPARALLELTEMPERATUR_WW", "STILLSTANDZEIT", "SW_AUSSENTEMP"}) {
         CHECK(writableNumberApplies(sig) == verified);
     }
-    // The heating curve is also writable on wpl17 (KESSEL_CANB).
-    CHECK(writableNumberApplies("HEIZKURVE") == (verified || model == "wpl17"));
+    // The heating curve is also writable on the WPL17 models, ICS and ACS (KESSEL_CANB).
+    CHECK(writableNumberApplies("HEIZKURVE") == (verified || model == "wpl17" || model == "wpl17acs"));
     CHECK(writableNumberApplies("EINSTELL_SPEICHERSOLLTEMP"));
 }
 
@@ -2067,10 +2067,10 @@ TEST_CASE("climate: heating and hot water discoveries reuse the number /set topi
                     "\",\"" + LNAME_OPT_AUTOMATIK + "\",\"" + LNAME_OPT_TAGBETRIEB + "\",\"" +
                     LNAME_OPT_ABSENKBETRIEB + "\",\"" + LNAME_OPT_WARMWASSER + "\"]") != std::string::npos);
     CHECK(dhw.find("EINSTELL_SPEICHERSOLLTEMP/set") != std::string::npos);
-    const bool wpl17 = std::strcmp(HA_DEVICE_MODEL_STR, "wpl17") == 0;
-    const bool canbSetpoint = wpl17 || kModel.canBDhwRoutes;
+    // DHW state on KESSEL_CANB: WPL17 ICS, WPL17 ACS (same table) and WPL-A 07.
+    const bool canbSetpoint = kModel.canBRoutes || kModel.canBDhwRoutes;
     const std::string current = std::string("heatingpump/") +
-        ((wpl17 || std::strcmp(HA_DEVICE_MODEL_STR, "wpla7") == 0) ? "KESSEL_CANB" : "KESSEL") + "/SPEICHERISTTEMP/state";
+                                ((kModel.canBRoutes || std::strcmp(HA_DEVICE_MODEL_STR, "wpla7") == 0) ? "KESSEL_CANB" : "KESSEL") + "/SPEICHERISTTEMP/state";
     const std::string command = std::string("heatingpump/") +
         (canbSetpoint ? "KESSEL_CANB" : "MANAGER") + "/EINSTELL_SPEICHERSOLLTEMP/set";
     CHECK(dhw.find(current) != std::string::npos);
@@ -2778,9 +2778,9 @@ TEST_CASE("model profile: one place decides the model's capabilities (#94)", "[m
     CHECK(kModel.wpmw2 == (m == "wpl13e" || m == "wpl18e" || m == "ttl33"));
     CHECK(kModel.wpmw2WritesVerified == (m == "wpl13e" || m == "ttl33"));
     CHECK(kModel.canBDhwRoutes == (m == "wpl9" || m == "wpla7"));
-    CHECK(kModel.canBRoutes == (m == "wpl17"));
-    CHECK(kModel.singleHeatingCircuit == (m == "wpl17" || m == "wpla7"));
-    CHECK(kModel.perMemberEnergy == (m == "wpl17"));
+    CHECK(kModel.canBRoutes == (m == "wpl17" || m == "wpl17acs"));
+    CHECK(kModel.singleHeatingCircuit == (m == "wpl17" || m == "wpla7" || m == "wpl17acs"));
+    CHECK(kModel.perMemberEnergy == (m == "wpl17" || m == "wpl17acs"));
     CHECK(kModel.ignoreUnusedIwsRuntime == (m == "wpl13e"));
     CHECK(kModel.defrostFromKessel == (m == "ttl33"));
     CHECK(kModel.dhwActualOnKesselCanb == (m == "wpla7"));
@@ -2809,6 +2809,39 @@ TEST_CASE("WPL-A 07: operating mode names as shown on its display (#119)", "[mod
     char val[32];
     SetValueType(val, GetElsterIndex("PROGRAMMSCHALTER")->Type, 0x0200);
     CHECK(std::string(val) == "Programmierbetrieb");
+}
+#endif
+
+#if HA_MODEL_ID == HA_MODEL_ID_wpl17acs
+TEST_CASE("model profile: WPL17 ACS selects its own profile (wpl17acs)", "[model][wpl17acs]") {
+    CHECK(&kModel == &kProfileWpl17acs);
+    CHECK_FALSE(kModel.wpmw2);
+    CHECK(kModel.singleHeatingCircuit);
+    CHECK(kModel.canBRoutes);
+    CHECK(kModel.perMemberEnergy);
+    // Inverter counters at 0x514: read-only so far (ADR-0002).
+    CHECK_FALSE(kModel.wpmDisplayCounters);
+}
+
+TEST_CASE("wpl17acs: pressure is scaled by hundredths of bar", "[model][wpl17acs]") {
+    // Hardware check (WPM4 449-08): raw 0x08a9 = 2217 shows 21.59 bar on the display,
+    // so ANZEIGE_HOCHDRUCK must use et_cent_val on this model only.
+    CHECK(GetElsterIndex("ANZEIGE_HOCHDRUCK")->Type == et_cent_val);
+    CHECK(GetElsterIndex("ANZEIGE_NIEDERDRUCK")->Type == et_cent_val);
+}
+
+TEST_CASE("wpl17acs: pressure discovery metadata is bar, not the type default", "[model][wpl17acs]") {
+    // The ElsterMetaTable rows are guarded by HA_PRESSURE_CENTIVAL; without them the
+    // discovery falls back to getTypeDefaults(et_cent_val) = temperature/°C.
+    for (const char* name : {"ANZEIGE_HOCHDRUCK", "ANZEIGE_NIEDERDRUCK"}) {
+        const ElsterIndex* ei = GetElsterIndex(name);
+        CHECK(ei->hasMetadata);
+        const ElsterMeta* meta = GetElsterMeta(ei);
+        REQUIRE(meta != nullptr);
+        CHECK(std::string(meta->haComponent) == "sensor");
+        CHECK(std::string(meta->haDeviceClass) == "pressure");
+        CHECK(std::string(meta->unit) == "bar");
+    }
 }
 #endif
 

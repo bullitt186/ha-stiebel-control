@@ -453,19 +453,37 @@ TEST_CASE("other models keep the upstream types of the rows corrected for the WP
     // Upstream main (4b18bc1): type 0 = et_default without metadata
     // A row that a model does not have (the WPL family rows are not in every table) has nothing to keep.
     struct Keep { unsigned short index; unsigned type; };
-#if defined(HA_CONTROLLER_WPMW2)
-    const unsigned t07a6 = et_cent_val, t07a9 = et_dec_val;   // WPMW II rows
+#if defined(HA_CONTROLLER_WPMW2) || defined(HA_PRESSURE_CENTIVAL)
+    const unsigned t07a6 = et_cent_val, t07a9 = et_dec_val;   // WPMW II rows / WPL17 ACS pressure (hundredths of bar)
 #elif defined(HA_CONTROLLER_WPL9)
     const unsigned t07a6 = et_cent_val, t07a9 = et_default;  // pressures in bar (#195)
+
 #else
-    const unsigned t07a6 = et_dec_val, t07a9 = et_default;
+    const unsigned t07a6 = et_dec_val;
+#endif
+#if defined(HA_CONTROLLER_WPMW2) || defined(HA_CONTROLLER_WPLA)
+    const unsigned t07a9 = et_dec_val, t07f4 = et_dec_val;  // WPMW II / WPL-A 07 rows
+#else
+    const unsigned t07a9 = et_default, t07f4 = et_default;
 #endif
     const Keep keep[] = {
-        {0x033d, et_default}, {0x07ca, et_default}, {0x07f6, et_default}, {0x07f7, et_default},
-        {0x07f8, et_default}, {0x07f9, et_default}, {0x4f28, et_default},
-        {0x4f2b, et_dec_val}, {0x4fac, et_dec_val},
-        {0x02e2, et_default}, {0x0a36, et_default}, {0x0a37, et_default}, {0x0a39, et_default},
-        {0x07a6, t07a6}, {0x07a7, t07a6}, {0x07a9, t07a9}, {0x07f4, t07a9},
+        {0x033d, et_default},
+        {0x07ca, et_default},
+        {0x07f6, et_default},
+        {0x07f7, et_default},
+        {0x07f8, et_default},
+        {0x07f9, et_default},
+        {0x4f28, et_default},
+        {0x4f2b, et_dec_val},
+        {0x4fac, et_dec_val},
+        {0x02e2, et_default},
+        {0x0a36, et_default},
+        {0x0a37, et_default},
+        {0x0a39, et_default},
+        {0x07a6, t07a6     },
+        {0x07a7, t07a6     },
+        {0x07a9, t07a9     },
+        {0x07f4, t07f4     },
     };
     for (const Keep& k : keep) {
         INFO("index " << std::hex << k.index);
