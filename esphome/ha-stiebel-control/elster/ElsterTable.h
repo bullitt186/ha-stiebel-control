@@ -35,7 +35,7 @@
   #include <string.h>
   #include "language_select.h"
 
-  // Model switches (HA_CONTROLLER_WPMW2, HA_CONTROLLER_WPM3, HA_ELSTER_WPL_FAMILY)
+  // Model switches (HA_CONTROLLER_WPMW2, HA_CONTROLLER_WPM3, HA_CONTROLLER_WPC7, HA_ELSTER_WPL_FAMILY)
   #include "model_profile.h"
 
   #define High(A)     (sizeof(A)/sizeof(A[0]) - 1)
@@ -699,7 +699,12 @@ const ElsterIndex ElsterTable[] =
   { "TAUPUNKT_TEMP"                               , 0x0264, et_dec_val      , false, false },
   { "HEISSGAS_TEMP"                               , 0x0265, et_dec_val      , false, true  },
   { "HDSENSOR_TEMP"                               , 0x0266, 0               , false, false },
+#ifdef HA_CONTROLLER_WPC7
+  // WPC 7: refrigerant high pressure, tenths of bar (display 35.7 bar at raw 357, #185)
+  { "MASCHINENDRUCK"                              , 0x0268, et_dec_val      , false, true  },
+#else
   { "MASCHINENDRUCK"                              , 0x0268, 0               , false, false },
+#endif
   { "EXT_RAUMFUEHLER"                             , 0x0269, 0               , false, false },
   { "WARTUNGSMELDUNGSZEIT"                        , 0x026a, 0               , false, false },
   { "GEBLAESE_ZUENDDREHZAHL"                      , 0x026b, 0               , false, false },
@@ -2051,6 +2056,9 @@ const ElsterIndex ElsterTable[] =
 #endif
 #ifdef HA_CONTROLLER_WPMW2
   // WPMW II: IWS: display INFO IWS STROM ND, pressure sensor current in mA, tenths
+  { "MESSSTROM_NIEDERDRUCK"                       , 0x07a5, et_dec_val      , false, true  },
+#elif defined(HA_CONTROLLER_WPC7)
+  // WPC 7: refrigerant low pressure, tenths of bar (display 8.6 bar at raw 86, #185)
   { "MESSSTROM_NIEDERDRUCK"                       , 0x07a5, et_dec_val      , false, true  },
 #else
   { "MESSSTROM_NIEDERDRUCK"                       , 0x07a5, 0               , false, false },
@@ -4288,6 +4296,9 @@ const ElsterMeta ElsterMetaTable[] =
   { 0x0259, "LAUFZEIT_DHC1", "Laufzeit Nacherwärmung Stufe 1", "sensor", "duration", "h", "total_increasing", "mdi:timer", NULL, NULL },
   { 0x025a, "LAUFZEIT_DHC2", "Laufzeit Nacherwärmung Stufe 2", "sensor", "duration", "h", "total_increasing", "mdi:timer", NULL, NULL },
   { 0x0265, "HEISSGAS_TEMP", "Heißgastemperatur", "sensor", "temperature", "°C", "measurement", "mdi:thermometer-high", NULL, NULL },
+#ifdef HA_CONTROLLER_WPC7
+  { 0x0268, "MASCHINENDRUCK", LNAME_ANZEIGE_HOCHDRUCK, "sensor", "pressure", "bar", "measurement", "mdi:gauge", NULL, NULL },
+#endif
   { 0x027e, "WW_ECO", LNAME_WW_ECO, NULL, NULL, NULL, NULL, NULL, NULL, NULL },
   { 0x02e6, "SOLAR_WOCHENERTRAG_WH", LNAME_SOLAR_WOCHENERTRAG_WH, "sensor", "energy", "Wh", "", "mdi:solar-power", NULL, NULL },
   { 0x02e7, "SOLAR_WOCHENERTRAG_KWH", LNAME_SOLAR_WOCHENERTRAG_KWH, "sensor", "energy", "kWh", "", "mdi:solar-power", NULL, NULL },
@@ -4326,6 +4337,8 @@ const ElsterMeta ElsterMetaTable[] =
 #endif
 #ifdef HA_CONTROLLER_WPMW2
   { 0x07a5, "MESSSTROM_NIEDERDRUCK", LNAME_MESSSTROM_NIEDERDRUCK, "sensor", "current", "mA", "measurement", "mdi:current-dc", NULL, NULL },
+#elif defined(HA_CONTROLLER_WPC7)
+  { 0x07a5, "MESSSTROM_NIEDERDRUCK", LNAME_ANZEIGE_NIEDERDRUCK, "sensor", "pressure", "bar", "measurement", "mdi:gauge", NULL, NULL },
 #else
 #endif
 #if defined(HA_CONTROLLER_WPMW2) || defined(HA_CONTROLLER_WPLA)

@@ -484,3 +484,51 @@ TEST_CASE("FESTWERT (0x01c0) decodes as a tenths setpoint (#135)", "[kelster]") 
     SetValueType(val, ei->Type, 0x0000);  // fixed-value mode off
     CHECK(std::string(val) == "0.0");
 }
+
+// ============================================================================
+// WPC 7 (#185): refrigerant pressures in tenths of bar, checked on the display
+// (DHW 35.7 / 8.6 bar, heating 21.1 / 6.8 bar).
+// ============================================================================
+#if HA_MODEL_ID == HA_MODEL_ID_wpc7
+TEST_CASE("WPC 7: refrigerant pressures decode the displayed values in bar", "[kelster][wpc7]") {
+    const TypeCase cases[] = {
+        {0x0268, "MASCHINENDRUCK",        357, "35.7"},
+        {0x07a5, "MESSSTROM_NIEDERDRUCK", 86,  "8.6" },
+        {0x0268, "MASCHINENDRUCK",        211, "21.1"},
+        {0x07a5, "MESSSTROM_NIEDERDRUCK", 68,  "6.8" },
+    };
+    char val[32];
+    for (const TypeCase& c : cases) {
+        INFO("index " << std::hex << c.index << " " << c.name);
+        const ElsterIndex* ei = GetElsterIndex(c.index);
+        REQUIRE(std::string(ei->Name) == c.name);
+        SetValueType(val, ei->Type, c.raw);
+        CHECK(std::string(val) == c.text);
+        const ElsterMeta* m = GetElsterMeta(ei);
+        REQUIRE(m != nullptr);
+        CHECK(std::string(m->haDeviceClass) == "pressure");
+        CHECK(std::string(m->unit) == "bar");
+        // not available stays the -255 marker, not -25.5 or -3276.8 bar
+        SetValueType(val, ei->Type, 0x8000);
+        CHECK(std::string(val) == "-255");
+    }
+}
+#else
+TEST_CASE("other models keep their rows for the WPC 7 pressure registers", "[kelster][wpc7]") {
+    CHECK_FALSE(kModel.wpc7RefrigerantPressure);
+    const ElsterIndex* hp = GetElsterIndex(0x0268);
+    REQUIRE(std::string(hp->Name) == "MASCHINENDRUCK");
+    CHECK(hp->Type == et_default);
+    CHECK(GetElsterMeta(hp) == nullptr);
+    const ElsterIndex* lp = GetElsterIndex(0x07a5);
+    REQUIRE(std::string(lp->Name) == "MESSSTROM_NIEDERDRUCK");
+#if defined(HA_CONTROLLER_WPMW2)
+    CHECK(lp->Type == et_dec_val);
+    REQUIRE(GetElsterMeta(lp) != nullptr);
+    CHECK(std::string(GetElsterMeta(lp)->unit) == "mA");
+#else
+    CHECK(lp->Type == et_default);  // WPL-A 07 polls this row for the sensor current
+    CHECK(GetElsterMeta(lp) == nullptr);
+#endif
+}
+#endif

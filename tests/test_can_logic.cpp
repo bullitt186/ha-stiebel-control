@@ -699,6 +699,57 @@ TEST_CASE("updateSensor: -255 creates no entity until a valid value arrives", "[
     CHECK(mqttFindPayload("RUECKLAUFISTTEMP/state") == "-255");
 }
 
+#if HA_MODEL_ID == HA_MODEL_ID_wpc7
+TEST_CASE("WPC 7: low pressure not available creates no entity, a reading publishes bar (#185)", "[mqtt][wpc7]") {
+    resetDiscoveryState();
+    std::string val;
+    const CanMember* cm = nullptr;
+    const ElsterIndex* ei = processCanMessage(makeFrameFA(0xd2, 0x00, 0x07, 0xa5, 0x80, 0x00), 0x180, val, &cm);
+    REQUIRE(std::string(cm->Name) == "KESSEL");
+    REQUIRE(std::string(ei->Name) == "MESSSTROM_NIEDERDRUCK");
+    CHECK(val == "-255");
+    updateSensor(*cm, ei, val);
+    CHECK(mqtt_client_instance().messages.empty());
+    // raw 0xff01 decodes to -25.5: a negative pressure is no reading either
+    ei = processCanMessage(makeFrameFA(0xd2, 0x00, 0x07, 0xa5, 0xff, 0x01), 0x180, val, &cm);
+    CHECK(val == "-25.5");
+    updateSensor(*cm, ei, val);
+    CHECK(mqtt_client_instance().messages.empty());
+    const ElsterIndex* hp = processCanMessage(makeFrameFA(0xd2, 0x00, 0x02, 0x68, 0xff, 0x01), 0x180, val, &cm);
+    REQUIRE(std::string(hp->Name) == "MASCHINENDRUCK");
+    updateSensor(*cm, hp, val);
+    CHECK(mqtt_client_instance().messages.empty());
+    CHECK(invalidStreak[signalKey(*cm, "MESSSTROM_NIEDERDRUCK")] == 2);
+    CHECK(invalidStreak[signalKey(*cm, "MASCHINENDRUCK")] == 1);
+    // only the two pressures: a negative temperature from KESSEL stays a reading
+    const ElsterIndex* aussen = processCanMessage(makeFrame(0xd2, 0x00, 0x0c, 0xff, 0xce), 0x180, val, &cm);
+    REQUIRE(std::string(aussen->Name) == "AUSSENTEMP");
+    CHECK(val == "-5.0");
+    updateSensor(*cm, aussen, val);
+    CHECK(mqttFindPayload("KESSEL/AUSSENTEMP/state") == "-5.0");
+    CHECK(invalidStreak.count(signalKey(*cm, "AUSSENTEMP")) == 0);
+    mqtt_client_instance().clear();
+    ei = processCanMessage(makeFrameFA(0xd2, 0x00, 0x07, 0xa5, 0x00, 0x56), 0x180, val, &cm);
+    CHECK(val == "8.6");
+    updateSensor(*cm, ei, val);
+    const std::string config = mqttFindPayload("messstrom_niederdruck/config");
+    CHECK(config.find("\"device_class\":\"pressure\"") != std::string::npos);
+    CHECK(config.find("\"unit_of_measurement\":\"bar\"") != std::string::npos);
+    CHECK(mqttFindPayload("MESSSTROM_NIEDERDRUCK/state") == "8.6");
+}
+#else
+TEST_CASE("other models: a negative MASCHINENDRUCK stays a reading (#185)", "[mqtt][wpc7]") {
+    resetDiscoveryState();
+    std::string val;
+    const CanMember* cm = nullptr;
+    const ElsterIndex* ei = processCanMessage(makeFrameFA(0xd2, 0x00, 0x02, 0x68, 0xff, 0xfe), 0x180, val, &cm);
+    REQUIRE(std::string(ei->Name) == "MASCHINENDRUCK");
+    CHECK(val == "-2");
+    updateSensor(*cm, ei, val);
+    CHECK(mqttFindPayload("KESSEL/MASCHINENDRUCK/state") == "-2");
+}
+#endif
+
 TEST_CASE("backoff: interval grows from the 3rd -255 and resets on a valid value", "[can]") {
     resetDiscoveryState();
     const CanMember& mgr = CanMembers[cm_manager];
@@ -1846,6 +1897,10 @@ TEST_CASE("WPMW II: IWS values and parameters carry read-only metadata (#52)", "
 #if defined(HA_CONTROLLER_WPLA)
             // WPL-A 07: corrected after the display check (display 5.6 C at raw 56), see test_kelster.cpp
             if (std::string(r.name) == "VERDAMPFERISTTEMP_KOMPENSIERT") continue;
+#endif
+#if HA_MODEL_ID == HA_MODEL_ID_wpc7
+            // WPC 7: low pressure in bar (#185), see test_kelster.cpp
+            if (std::string(r.name) == "MESSSTROM_NIEDERDRUCK") continue;
 #endif
             CHECK(ei->Type == r.typeOther);
             CHECK(meta == nullptr);

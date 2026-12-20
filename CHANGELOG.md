@@ -29,9 +29,18 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions: [Sem
   counters only change at 1000 kWh boundaries, so a short test cannot observe them moving
   ([#179](https://github.com/bullitt186/ha-stiebel-control/issues/179), thanks to
   @sebastiankutschbach, [#175](https://github.com/bullitt186/ha-stiebel-control/pull/175)).
+- `wpc7`: the refrigerant low pressure is shown in bar ("Low Pressure", `MESSSTROM_NIEDERDRUCK`,
+  0x07a5 on KESSEL), checked against the display (8.6 bar at raw 86, 6.8 bar at raw 68). A unit that
+  does not provide the value gets no entity
+  ([#185](https://github.com/bullitt186/ha-stiebel-control/issues/185)).
 
 ### Changed
 
+- `wpc7`: the refrigerant high pressure (`MASCHINENDRUCK`, 0x0268) is now shown in bar ("High
+  Pressure"), checked against the display (35.7 bar at raw 357, 21.1 bar at raw 211). It was a raw
+  number without a unit, 10 times the pressure: divide by 10 in templates or automations that used it.
+  The entity ID stays the same
+  ([#185](https://github.com/bullitt186/ha-stiebel-control/issues/185)).
 - `wpla7` reads the WPM display counters (`wpmDisplayCounters`, `HA_HAS_WPM_DISPLAY_COUNTERS`) from
   HEIZMODUL_WPL (0x514), as `wpl9` does since #113: energy totals and day values, NHZ heat, compressor
   runtimes (0x4efb, 0x4efd, 0x4f06, whole hours) and the lifetime compressor starts (0x4ef0/0x4ef1). The
