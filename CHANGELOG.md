@@ -63,6 +63,20 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions: [Sem
 - Contributors: the format check (`tests/check_format.py`, also run by the agent stop hook) now fails
   when `git-clang-format` is not installed. Before, it reported "ok" without checking the C++ lines.
   Install the tools with `pip install -r requirements-ci.txt`.
+- **WPL 10 AC: the Delta T sensors published nothing.** The model requested `WPVORLAUFIST` from
+  the heating module but `RUECKLAUFISTTEMP` only from the boiler, and `deltaTInputs()` deliberately
+  pairs flow and return of **one** measuring circuit. The IWS pair was therefore never complete and
+  `delta_t_continuous` / `delta_t_running` stayed at the retained values of the previous firmware
+  (0.30 / −2.20 K), which looked like working sensors. The heating module answers 0x0016 with the
+  return temperature (25.4 °C on 2026-12-08), so the model now polls it there. The two measuring
+  circuits are not mixed anymore.
+- **WPL-A 07: the Delta T sensors publish again.** The model asked for `WPVORLAUFIST` from the
+  boiler and `RUECKLAUFISTTEMP` from HEIZMODUL_WPL (0x514), so no member had both and the sensors
+  sat on one frozen retained value (3.40 K since 2026-12-10). Both registers answer on the heating
+  module (raw reads 2026-12-14: flow 31.9 °C, return 28.5 °C; the boiler return is 0x8000), so the
+  pair now comes from `cm_heizmodul`. The existing boiler flow and HEIZMODUL_WPL return entities
+  stay; the name matching in the receive path is unchanged.
+  See [#182](https://github.com/bullitt186/ha-stiebel-control/issues/182).
 - **WPL9: the refrigerant pressures are shown in bar.** `ANZEIGE_HOCHDRUCK` and `ANZEIGE_NIEDERDRUCK`
   were published ten times too high and in °C (357.2 where the controller shows 35.72 bar). Value and
   unit change on `wpl9`, see the upgrade notes. Which bus member answers these two registers on the WPL9
