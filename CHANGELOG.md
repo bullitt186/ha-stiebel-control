@@ -63,6 +63,18 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions: [Sem
 - Contributors: the format check (`tests/check_format.py`, also run by the agent stop hook) now fails
   when `git-clang-format` is not installed. Before, it reported "ok" without checking the C++ lines.
   Install the tools with `pip install -r requirements-ci.txt`.
+- **WPL9: the refrigerant pressures are shown in bar.** `ANZEIGE_HOCHDRUCK` and `ANZEIGE_NIEDERDRUCK`
+  were published ten times too high and in °C (357.2 where the controller shows 35.72 bar). Value and
+  unit change on `wpl9`, see the upgrade notes. Which bus member answers these two registers on the WPL9
+  is not documented, so the firmware does not start to request them
+  ([#195](https://github.com/bullitt186/ha-stiebel-control/issues/195)).
+
+### Upgrade notes — WPL9 refrigerant pressures
+
+- After flashing, the two pressure sensors report a tenth of the previous number, with unit `bar` and device
+  class `pressure`. Adjust automations, templates and dashboard limits that use the old values. If Home
+  Assistant reports a unit change for their long-term statistics, resolve it under
+  **Developer tools → Statistics**; the values recorded before are ten times too high.
 
 ### Upgrade notes — WPL-A 07 (`wpla7`) display counters
 
