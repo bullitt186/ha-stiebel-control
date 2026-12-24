@@ -761,6 +761,32 @@ TEST_CASE("processAndUpdate: response is published for the responding node", "[c
     CHECK(mqttFindPayload("HEIZMODUL/VERDICHTER/state") == "0.8");
 }
 
+// Refrigerant pressures. WPL9 (#195): the controller shows 35.72 bar where raw 3572 was published
+// as 357.2. The answering member is not documented for the WPL9; HEIZMODUL (0x500) is only the
+// sender of this test frame.
+TEST_CASE("refrigerant pressures: WPL9 decodes bar, unchecked models keep tenths", "[can][mqtt][wpl9]") {
+    const std::string model = HA_DEVICE_MODEL_STR;
+    if (model == "wpl13e" || model == "wpl18e" || model == "ttl33" || model == "wpla7") return;  // own rows
+    const bool wpl9 = model == "wpl9";
+    const struct {
+        uint8_t indexLow;
+        const char* signal;
+    } cases[] = {
+        {0xA6, "ANZEIGE_HOCHDRUCK"  },
+        {0xA7, "ANZEIGE_NIEDERDRUCK"},
+    };
+    for (const auto& c : cases) {
+        INFO(c.signal);
+        resetDiscoveryState();
+        processAndUpdate(0x500, {0xD2, 0x00, 0xFA, 0x07, c.indexLow, 0x0D, 0xF4});  // raw 3572
+        CHECK(mqttFindPayload(std::string("HEIZMODUL/") + c.signal + "/state") == (wpl9 ? "35.72" : "357.2"));
+        const std::string discovery = mqttFindPayload("homeassistant/sensor/heatingpump/");
+        REQUIRE(discovery.find(c.signal) != std::string::npos);
+        CHECK((discovery.find("\"unit_of_measurement\":\"bar\"") != std::string::npos) == wpl9);
+        CHECK((discovery.find("\"device_class\":\"pressure\"") != std::string::npos) == wpl9);
+    }
+}
+
 TEST_CASE("processAndUpdate: short frame is ignored without crash", "[can]") {
     resetDiscoveryState();
     processAndUpdate(0x500, {0xD2, 0x00, 0xFA});
