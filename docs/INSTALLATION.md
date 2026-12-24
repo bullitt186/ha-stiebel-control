@@ -44,6 +44,9 @@ api_encryption_key: "your-32-byte-base64-key=="  # Also used by encrypted OTA
 
 > **Important:** `secrets.yaml` is gitignored. Never commit it.
 
+> **MQTT only?** The API key alone does not connect anything. If you do not add the device to the
+> ESPHome integration of Home Assistant, read [Native API](#native-api-add-the-device-or-switch-off-the-restart).
+
 ### 3. Configure `heatingpump.yaml`
 
 Open `esphome/heatingpump.yaml`. The ESP32-S3 block is active by default. Adjust to match your hardware:
@@ -151,7 +154,33 @@ Ensure the MQTT integration is configured in HA:
 2. Enter your broker IP, username, and password
 3. Enable MQTT discovery
 
+With the Mosquitto app, do not use `homeassistant` as the MQTT user name: it is reserved
+([app documentation](https://github.com/home-assistant/addons/blob/master/mosquitto/DOCS.md));
+a user reported that it is answered with `Connection refused: not authorised`.
+
 Entities from the heat pump will appear automatically — no manual configuration needed.
+
+### Native API: add the device or switch off the restart
+
+The entities above come over MQTT. The firmware also offers ESPHome's native API (key:
+`api_encryption_key`), and **without a client on that API the device restarts every 15 minutes**;
+all entities are then unavailable for some seconds. Choose one:
+
+- **Add the device to the ESPHome integration** (Settings → Devices & Services → Add Integration →
+  ESPHome) and enter the `api_encryption_key` from `secrets.yaml`.
+- **MQTT only:** switch the restart off in the substitutions of your `heatingpump.yaml`, then
+  compile and flash again:
+
+  ```yaml
+  substitutions:
+    api_reboot_timeout: "0s"   # default: 15min
+  ```
+
+  What you lose with `0s`: the device no longer restarts itself when the native API hangs or no
+  client can reach it. With WiFi, the restart after a lost connection is a separate setting and stays;
+  the Ethernet package (`network_ethernet_w5500.yaml`) has no such restart.
+
+Remote packages (Path B): the substitution needs a release newer than 2.9.0; older tags ignore it.
 
 ### HA Helper Package (optional)
 

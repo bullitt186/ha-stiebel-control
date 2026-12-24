@@ -455,6 +455,8 @@ TEST_CASE("other models keep the upstream types of the rows corrected for the WP
     struct Keep { unsigned short index; unsigned type; };
 #if defined(HA_CONTROLLER_WPMW2)
     const unsigned t07a6 = et_cent_val, t07a9 = et_dec_val;   // WPMW II rows
+#elif defined(HA_CONTROLLER_WPL9)
+    const unsigned t07a6 = et_cent_val, t07a9 = et_default;  // pressures in bar (#195)
 #else
     const unsigned t07a6 = et_dec_val, t07a9 = et_default;
 #endif

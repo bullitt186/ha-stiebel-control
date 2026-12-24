@@ -35,7 +35,7 @@
   #include <string.h>
   #include "language_select.h"
 
-  // Model switches (HA_CONTROLLER_WPMW2, HA_CONTROLLER_WPM3, HA_ELSTER_WPL_FAMILY)
+  // Model switches (HA_CONTROLLER_WPMW2, HA_CONTROLLER_WPM3, HA_CONTROLLER_WPL9, HA_ELSTER_WPL_FAMILY)
   #include "model_profile.h"
 
   #define High(A)     (sizeof(A)/sizeof(A[0]) - 1)
@@ -2055,13 +2055,13 @@ const ElsterIndex ElsterTable[] =
 #else
   { "MESSSTROM_NIEDERDRUCK"                       , 0x07a5, 0               , false, false },
 #endif
-#if defined(HA_CONTROLLER_WPMW2) || defined(HA_CONTROLLER_WPLA)
-  // hundredths of bar. WPL13E (WPMW II/IWS): standstill 7.5 bar, run HP 13.1 / LP 4.1 bar; WPL-A 07 display 21.44 bar at raw 2166
+#if defined(HA_CONTROLLER_WPMW2) || defined(HA_CONTROLLER_WPLA) || defined(HA_CONTROLLER_WPL9)
+  // hundredths of bar. WPL13E (WPMW II/IWS): standstill 7.5 bar, run HP 13.1 / LP 4.1 bar; WPL-A 07 display 21.44 bar at raw 2166; WPL9 display 35.72 bar at raw 3572 (#195)
   { "ANZEIGE_HOCHDRUCK"                           , 0x07a6, et_cent_val     , false, true  },
 #else
   { "ANZEIGE_HOCHDRUCK"                           , 0x07a6, et_dec_val      , false, false },
 #endif
-#if defined(HA_CONTROLLER_WPMW2) || defined(HA_CONTROLLER_WPLA)
+#if defined(HA_CONTROLLER_WPMW2) || defined(HA_CONTROLLER_WPLA) || defined(HA_CONTROLLER_WPL9)
   // hundredths of bar. WPL13E (WPMW II/IWS): standstill 7.5 bar, run HP 13.1 / LP 4.1 bar; WPL-A 07 display 5.72 bar at raw 569
   { "ANZEIGE_NIEDERDRUCK"                         , 0x07a7, et_cent_val     , false, true  },
 #else
@@ -4328,11 +4328,11 @@ const ElsterMeta ElsterMetaTable[] =
   { 0x07a5, "MESSSTROM_NIEDERDRUCK", LNAME_MESSSTROM_NIEDERDRUCK, "sensor", "current", "mA", "measurement", "mdi:current-dc", NULL, NULL },
 #else
 #endif
-#if defined(HA_CONTROLLER_WPMW2) || defined(HA_CONTROLLER_WPLA)
+#if defined(HA_CONTROLLER_WPMW2) || defined(HA_CONTROLLER_WPLA) || defined(HA_CONTROLLER_WPL9)
   { 0x07a6, "ANZEIGE_HOCHDRUCK", LNAME_ANZEIGE_HOCHDRUCK, "sensor", "pressure", "bar", "measurement", "mdi:gauge", NULL, NULL },
 #else
 #endif
-#if defined(HA_CONTROLLER_WPMW2) || defined(HA_CONTROLLER_WPLA)
+#if defined(HA_CONTROLLER_WPMW2) || defined(HA_CONTROLLER_WPLA) || defined(HA_CONTROLLER_WPL9)
   { 0x07a7, "ANZEIGE_NIEDERDRUCK", LNAME_ANZEIGE_NIEDERDRUCK, "sensor", "pressure", "bar", "measurement", "mdi:gauge", NULL, NULL },
 #else
 #endif
