@@ -2,6 +2,6 @@
 # (pip) proposes updates weekly and the weekly vulnerability scan checks them with all their
 # dependencies. README.md and docs/INSTALLATION.md point here instead of naming the version.
 # ESPHome pins its own paho-mqtt, which the MQTT manifest and smoke tests use.
-esphome==2026.11.2
+esphome==2026.11.3
 yamllint==1.38.0
 clang-format==23.1.5
