@@ -188,7 +188,12 @@ const ElsterIndex ElsterTable[] =
   { "ANFAHRENT"                                   , 0x005d, 0               , true , false },
   { "TEILVORRANG_WW"                              , 0x005e, 0               , true , false },
   { "SPEICHERBEDARF"                              , 0x005f, 0               , true , false },
+#ifdef HA_HAS_DEFROST_SCHALTFKT_IWS
+  // TTL 33: bit 0x0100 is set during a defrost (KESSEL, #172)
+  { "SCHALTFKT_IWS"                               , 0x0060, 0               , false, false },
+#else
   { "SCHALTFKT_IWS"                               , 0x0060, 0               , true , false },
+#endif
   // nach chriss1980 / knx forum
   // Verdichter 1:        0x0001
   // DHC 1:               0x0002
