@@ -48,6 +48,7 @@ See the [migration instructions](INSTALLATION.md#ota-encryption-migration) and
 | `can_mosi_pin` | SPI MOSI (MCP2515 only) | board-specific — see note below |
 | `can_miso_pin` | SPI MISO (MCP2515 only) | board-specific — see note below |
 | `can_cs_pin` | SPI CS (MCP2515 only) | board-specific — see note below |
+| `api_reboot_timeout` | The device restarts after this long without a client on the native API (ESPHome's [`api: reboot_timeout`](https://esphome.io/components/api/#configuration-variables)). `"0s"` switches the restart off, for setups that use MQTT only; see [Native API](INSTALLATION.md#native-api-add-the-device-or-switch-off-the-restart) | `"15min"` |
 | `can_bit_rate` | CAN bus speed: `20kbps` (CAN-A: WPL13E/WPF10/WPC7) or `50kbps` (CAN-B: WPL17/WPL23/WPL10AC/WPLA7) | `20kbps` |
 | `disable_sg_ready` | `"true"` hides all SG Ready entities (models without SG Ready input) | `"false"` |
 | `read_only` | `"true"`: never write to the heat pump — no setpoint/mode/climate entities, clock buttons hidden; reading and bus scan keep working | `"false"` |

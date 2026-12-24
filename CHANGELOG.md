@@ -9,12 +9,21 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions: [Sem
 
 ### Added
 
+- **The restart without a native API client can be set or switched off.** New substitution
+  `api_reboot_timeout`, default `15min` as before. If you use only the MQTT entities and have not added
+  the device to the ESPHome integration of Home Assistant, it restarts every 15 minutes and all entities
+  are unavailable for some seconds: set `api_reboot_timeout: "0s"`, then compile and flash. With `0s` the
+  device no longer restarts when the native API hangs. The installation guide explains both choices and
+  notes that the MQTT user name `homeassistant` is reserved by the Mosquitto app
+  ([#190](https://github.com/bullitt186/ha-stiebel-control/issues/190), thanks to @tnomas).
 - **WPL 10 AC: the fault code is visible in Home Assistant.** The model polls `FEHLERMELDUNG`
   (0x0001) once a minute from the heating module, the same source the WPL13E and TTL 33 use, and
   publishes the code as its plain text from the `ErrorList` ("Keine Stoerung" while there is no
   fault); the entity's `attributes` topic carries a short remedy. Raw reads on 2026-12-08 showed the
   heating module answering the real code while the manager, the boiler and the CAN-B boiler return
   the placeholder `0x00fa`, so only 0x500 is polled and the entity does not sit on a fake code.
+  ([#177](https://github.com/bullitt186/ha-stiebel-control/issues/177), thanks to @fwetex,
+  [#180](https://github.com/bullitt186/ha-stiebel-control/pull/180)).
 - **WPL 10 AC: "Abtauung läuft" now reports a running defrost.** The model polls
   `ZEITDAUER_LETZTE_ABTAUUNG` (0x0807, 1/min) and `STARTS_ABTAUUNG` (0x0806, every 30 min) from the
   heating module, the same source the WPL13E uses: the duration is 0 while a defrost runs. The
@@ -22,6 +31,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions: [Sem
   polled its input. Verified on the WPL 10 AC: ~41 h of entity history show 14 duration→0 windows
   of 61–189 s with `STARTS_ABTAUUNG` incremented exactly once per window (14/14), and the raw
   register reads match the entity values (143 s, 5534 starts).
+  ([#177](https://github.com/bullitt186/ha-stiebel-control/issues/177), thanks to @fwetex,
+  [#180](https://github.com/bullitt186/ha-stiebel-control/pull/180)).
 - `wpc7`: energy counters and COP are now available. This model has no HEIZMODUL node (0x500),
   so the counters are read from KESSEL (0x180) instead; the daily and total heat and
   electricity values and the calculated COP appear in Home Assistant. Verified on a WPC7
@@ -45,7 +56,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions: [Sem
   alternating them swaps `IDF_TARGET` in place: ESPHome (2026.11.x) notices and cleans, so the
   build stays correct, but every alternation pays a full clean rebuild (~30 s) instead of an
   incremental one (~1 s). The classic-ESP32 variant and the deprecated `compile-s2` alias now
-  build into `.esphome/build-esp32`.
+  build into `.esphome/build-esp32` (thanks to @fwetex, [#176](https://github.com/bullitt186/ha-stiebel-control/pull/176)).
 
 ### Fixed
 
