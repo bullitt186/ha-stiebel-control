@@ -9,30 +9,11 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions: [Sem
 
 ### Added
 
-- **WPL 10 AC: the fault code is visible in Home Assistant.** The model polls `FEHLERMELDUNG`
-  (0x0001) once a minute from the heating module, the same source the WPL13E and TTL 33 use, and
-  publishes the code as its plain text from the `ErrorList` ("Keine Stoerung" while there is no
-  fault); the entity's `attributes` topic carries a short remedy. Raw reads on 2026-12-08 showed the
-  heating module answering the real code while the manager, the boiler and the CAN-B boiler return
-  the placeholder `0x00fa`, so only 0x500 is polled and the entity does not sit on a fake code.
-- **WPL 10 AC: "Abtauung läuft" now reports a running defrost.** The model polls
-  `ZEITDAUER_LETZTE_ABTAUUNG` (0x0807, 1/min) and `STARTS_ABTAUUNG` (0x0806, every 30 min) from the
-  heating module, the same source the WPL13E uses: the duration is 0 while a defrost runs. The
-  calculated binary sensor existed for every model but could never switch on here, because nothing
-  polled its input. Verified on the WPL 10 AC: ~41 h of entity history show 14 duration→0 windows
-  of 61–189 s with `STARTS_ABTAUUNG` incremented exactly once per window (14/14), and the raw
-  register reads match the entity values (143 s, 5534 starts).
-- `wpc7`: energy counters and COP are now available. This model has no HEIZMODUL node (0x500),
-  so the counters are read from KESSEL (0x180) instead; the daily and total heat and
-  electricity values and the calculated COP appear in Home Assistant. Verified on a WPC7
-  (2026-12-09). No action needed — the entities are created automatically. The SUM_MWH
-  counters only change at 1000 kWh boundaries, so a short test cannot observe them moving
-  ([#179](https://github.com/bullitt186/ha-stiebel-control/issues/179), thanks to
-  @sebastiankutschbach, [#175](https://github.com/bullitt186/ha-stiebel-control/pull/175)).
 - `wpc7`: the refrigerant low pressure is shown in bar ("Low Pressure", `MESSSTROM_NIEDERDRUCK`,
   0x07a5 on KESSEL), checked against the display (8.6 bar at raw 86, 6.8 bar at raw 68). A unit that
   does not provide the value gets no entity
-  ([#185](https://github.com/bullitt186/ha-stiebel-control/issues/185)).
+  ([#185](https://github.com/bullitt186/ha-stiebel-control/issues/185), thanks to @AlgMi,
+  [#192](https://github.com/bullitt186/ha-stiebel-control/pull/192)).
 
 ### Changed
 
@@ -40,37 +21,131 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions: [Sem
   Pressure"), checked against the display (35.7 bar at raw 357, 21.1 bar at raw 211). It was a raw
   number without a unit, 10 times the pressure: divide by 10 in templates or automations that used it.
   The entity ID stays the same
-  ([#185](https://github.com/bullitt186/ha-stiebel-control/issues/185)).
-- `wpla7` reads the WPM display counters (`wpmDisplayCounters`, `HA_HAS_WPM_DISPLAY_COUNTERS`) from
-  HEIZMODUL_WPL (0x514), as `wpl9` does since #113: energy totals and day values, NHZ heat, compressor
-  runtimes (0x4efb, 0x4efd, 0x4f06, whole hours) and the lifetime compressor starts (0x4ef0/0x4ef1). The
-  WPL-A 07 answers the energy registers on 0x500 and 0x514 with identical values; 0x514 is used for both
-  models. Evidence: display check 2026-11-20 and 2026-11-22, live read of all 25 members 2026-11-28 and a
-  hardware smoke run of this change on 2026-12-01 ([#119](https://github.com/bullitt186/ha-stiebel-control/issues/119), thanks to @bastard-GIT, [#169](https://github.com/bullitt186/ha-stiebel-control/pull/169)). The NHZ part is not checked on this unit: its
-  NHZ heat meters stay at 0. The `wpl9` mode labels (`wpmProgramLabels`) are not enabled for `wpla7`, which
-  keeps the WPM3 names.
-- **`make check` and `make compile`/`make upload` keep their own build directories.** The two board
-  variants share `.esphome/build/heatingpump` (every entry point is named `heatingpump`), so
-  alternating them swaps `IDF_TARGET` in place: ESPHome (2026.11.x) notices and cleans, so the
-  build stays correct, but every alternation pays a full clean rebuild (~30 s) instead of an
-  incremental one (~1 s). The classic-ESP32 variant and the deprecated `compile-s2` alias now
-  build into `.esphome/build-esp32`.
+  ([#185](https://github.com/bullitt186/ha-stiebel-control/issues/185), thanks to @AlgMi,
+  [#192](https://github.com/bullitt186/ha-stiebel-control/pull/192)).
 
-### Fixed
+### Upgrade notes
 
-- Contributors: the format check (`tests/check_format.py`, also run by the agent stop hook) now fails
-  when `git-clang-format` is not installed. Before, it reported "ok" without checking the C++ lines.
-  Install the tools with `pip install -r requirements-ci.txt`.
+- **WPC 7 (`wpc7`): the refrigerant high pressure changes value and unit.** After flashing, the sensor reports a
+  tenth of the previous number, with unit `bar`. ID and topic stay. Adjust automations, templates and dashboard
+  limits that use the old value.
 
-### Upgrade notes — WPL-A 07 (`wpla7`) display counters
+## [2.10.0] — 2026-12-24
 
-- The energy total/day sensors of `wpla7` use the `stiebel_calculated_wpl9_*` unique IDs and
-  `<device_name>/calculated/wpl9_*` topics (the names are shared with `wpl9`). The totals show the register
-  sum plus today's day value, as the display does. New entities: NHZ totals, compressor runtimes, lifetime
-  compressor starts. Raw `EL_*`/`WAERMEERTRAG_*` inputs move from HEIZMODUL (0x500) to HEIZMODUL_WPL
-  (0x514). COP uses NHZ heat on both sides (with NHZ at 0 the formula reduces to heat / electricity).
-  Check Energy dashboard and `utility_meter` sources, and remove obsolete retained discovery configs as
-  described in [WPL9 counter migration](docs/WPL9_COUNTER_MIGRATION.md).
+This release brings energy counters and COP to the WPC 7, the display counters to the WPL-A 07, and the
+fault code and "Abtauung läuft" to the WPL 10 AC. "Abtauung läuft" is now correct on the TTL 33, the Delta T
+sensors work again on the WPL 10 AC and the WPL-A 07, the WPL9 refrigerant pressures are shown in bar, and
+MQTT-only setups can switch off the restart every 15 minutes. **WPL-A 07 and WPL9 users: read the upgrade
+notes first**, sensors change their ID, source or unit.
+
+### Thank you
+
+- **@sebastiankutschbach** (WPC 7): found out which bus member answers the energy counters on a WPC 7,
+  added them and checked the values on the unit
+  ([#179](https://github.com/bullitt186/ha-stiebel-control/issues/179),
+  [#175](https://github.com/bullitt186/ha-stiebel-control/pull/175)).
+- **@bastard-GIT** (WPL-A 07): compared the counters with the display, read them from all 25 bus members
+  and brought the display counters to `wpla7`
+  ([#119](https://github.com/bullitt186/ha-stiebel-control/issues/119),
+  [#169](https://github.com/bullitt186/ha-stiebel-control/pull/169)); comparison values for the defrost of
+  the WPL 10 AC and for the refrigerant pressures; found the frozen Delta T on the WPL-A 07 and flashed the
+  fix on the unit ([#182](https://github.com/bullitt186/ha-stiebel-control/issues/182)).
+- **@fwetex** (WPL 10 AC): fault code and defrost state, checked against 14 defrosts on the unit
+  ([#177](https://github.com/bullitt186/ha-stiebel-control/issues/177),
+  [#180](https://github.com/bullitt186/ha-stiebel-control/pull/180)), and separate build directories for
+  the two boards ([#176](https://github.com/bullitt186/ha-stiebel-control/pull/176)); found why
+  Delta T stayed frozen, fixed it for two models and added a check for every model
+  ([#182](https://github.com/bullitt186/ha-stiebel-control/issues/182),
+  [#188](https://github.com/bullitt186/ha-stiebel-control/pull/188)); removed build artefacts from the
+  repository ([#184](https://github.com/bullitt186/ha-stiebel-control/pull/184)).
+- **@SolderAndSyntax** (TTL 33): four weeks of recordings that show the real defrost signal, and a 34 hour test
+  of the fix on the unit with a power meter as reference
+  ([#172](https://github.com/bullitt186/ha-stiebel-control/issues/172)).
+- **@tnomas**: found the restart every 15 minutes in MQTT-only setups and the reserved MQTT user name
+  ([#190](https://github.com/bullitt186/ha-stiebel-control/issues/190)).
+- **@Flowbee26** (WPL9): reported the refrigerant pressures in °C, with the values of the display
+  ([#195](https://github.com/bullitt186/ha-stiebel-control/issues/195)); **@mieber** (WPL 17 ACS) added
+  comparison values there.
+
+### What's new
+
+**WPC 7: energy counters and COP.**
+Daily and total heat and electricity values and the calculated COP appear in Home Assistant. This model
+has no HEIZMODUL (0x500), so the counters are read from KESSEL (0x180). The entities are created
+automatically. The `*_SUM_MWH` registers only change every 1000 kWh (#179, #175).
+
+**WPL-A 07: the counters of the display.**
+`wpla7` reads the display counters from HEIZMODUL_WPL (0x514), as `wpl9` does since 2.9.0: energy totals and
+day values, backup heater (NHZ) heat, compressor runtimes in whole hours and the lifetime compressor starts.
+The totals are the register sum plus today's value, as on the display. The NHZ part is not checked on a
+WPL-A 07, because the NHZ meters of the test unit stay at 0. See the upgrade notes (#119, #169).
+
+**WPL 10 AC: fault code.**
+`FEHLERMELDUNG` is polled once a minute from the heating module and shown as plain text ("Keine Stoerung"
+while there is no fault). The entity's `attributes` topic carries a short remedy (#177, #180).
+
+**WPL 10 AC: "Abtauung läuft" works.**
+The sensor existed but could never switch on, because nothing polled its input. It now uses the duration of
+the last defrost (`ZEITDAUER_LETZTE_ABTAUUNG`), which is 0 while a defrost runs. `STARTS_ABTAUUNG` is
+published as well. On the test unit it matched 14 of 14 defrosts in about 41 hours (#177, #180).
+
+**The restart without a native API client can be switched off.**
+New substitution `api_reboot_timeout`, default `15min` as before. If you use only the MQTT entities and have
+not added the device to the ESPHome integration of Home Assistant, it restarts every 15 minutes and all
+entities are unavailable for some seconds: set `api_reboot_timeout: "0s"`, then compile and flash. With `0s`
+the device no longer restarts when the native API hangs. The
+[installation guide](https://github.com/bullitt186/ha-stiebel-control/blob/main/docs/INSTALLATION.md)
+explains both choices and notes that the MQTT user name `homeassistant` is reserved by the Mosquitto app
+(#190).
+
+### Fixes
+
+- TTL 33: "Abtauung läuft" was on for most of the heating time in 2.9.0. It now follows KESSEL `SCHALTFKT_IWS`
+  bit `0x0100` and is on only during a defrost. On a TTL 33 it matched 5 of 5 defrosts in 34 hours without a
+  false alarm. That build used the WPL13E model with the TTL 33 detection; a complete `ttl33` build has not run
+  on a unit yet, so feedback is welcome. The raw value appears as a new sensor (#172, #178).
+- WPL 10 AC and WPL-A 07: the two Delta T sensors stayed at one old value and looked as if they worked. Flow and
+  return temperature are now both read from the heating module (0x500), and the sensors update again. The new
+  raw sensors for these two temperatures appear automatically, the existing ones stay. Checked on a WPL-A 07; on
+  the WPL 10 AC only the raw values are confirmed. On `ttl33` and `wpl9` Delta T is still not available
+  (#182, #188).
+- WPL9: the refrigerant pressures `ANZEIGE_HOCHDRUCK` and `ANZEIGE_NIEDERDRUCK` were published ten times too
+  high and in °C (357.2 where the controller shows 35.72 bar). They are now shown in bar, see the upgrade
+  notes. Which bus member answers these two registers on the WPL9 is not documented, so the firmware does not
+  request them itself; the sensors only appear when a value is seen on the bus (#195).
+
+### Under the hood
+
+- `make check`, `make compile` and `make upload` keep a build directory per board (`.esphome/build` and
+  `.esphome/build-esp32`), so switching between the boards no longer costs a full rebuild (#176).
+- Contributors: the format check (`tests/check_format.py`) fails when `git-clang-format` is not installed.
+  Before, it reported "ok" without checking the C++ lines. Install the tools with
+  `pip install -r requirements-ci.txt`.
+- CI checks for every model that flow and return temperature for Delta T come from the same bus member (#188).
+- CI builds with ESPHome 2026.11.3; the minimum version stays 2026.9.0.
+- The direction of the project is written down: correct values for each supported model first, new models
+  from owners who test them on their unit
+  ([ADR-0006](https://github.com/bullitt186/ha-stiebel-control/blob/main/docs/adr/0006-direction-correct-values-per-model.md)).
+
+### Upgrade notes
+
+- **WPL-A 07 (`wpla7`): energy sensors get new IDs.** The total/day energy sensors use the
+  `stiebel_calculated_wpl9_*` unique IDs and `<device_name>/calculated/wpl9_*` topics (the names are shared
+  with `wpl9`). Check Energy dashboard and `utility_meter` sources. Raw `EL_*`/`WAERMEERTRAG_*` inputs move
+  from HEIZMODUL (0x500) to HEIZMODUL_WPL (0x514). The raw sensors `VERDICHTER_STARTS_K_4EF0` and
+  `VERDICHTER_STARTS_4EF1` are no longer updated; the new sensor for the lifetime compressor starts replaces
+  them. The COP counts NHZ heat on both sides (with NHZ at 0 it stays heat / electricity). Remove obsolete
+  retained discovery configs as described in
+  [WPL9 counter migration](https://github.com/bullitt186/ha-stiebel-control/blob/main/docs/WPL9_COUNTER_MIGRATION.md).
+- **WPL9: refrigerant pressures change value and unit.** After flashing, the two pressure sensors report a
+  tenth of the previous number, with unit `bar` and device class `pressure`, and are named "Hochdruck" and
+  "Niederdruck" ("High Pressure" and "Low Pressure" in English). IDs and topics stay. Adjust automations,
+  templates and dashboard limits that use the old values. If Home Assistant reports a unit change for their
+  long-term statistics, resolve it under **Developer tools → Statistics**; the values recorded before are
+  ten times too high.
+- All other models: nothing to do.
+
+Full changelog: [CHANGELOG.md](https://github.com/bullitt186/ha-stiebel-control/blob/main/CHANGELOG.md)
 
 ## [2.9.0] — 2026-12-01
 

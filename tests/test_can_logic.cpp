@@ -812,6 +812,32 @@ TEST_CASE("processAndUpdate: response is published for the responding node", "[c
     CHECK(mqttFindPayload("HEIZMODUL/VERDICHTER/state") == "0.8");
 }
 
+// Refrigerant pressures. WPL9 (#195): the controller shows 35.72 bar where raw 3572 was published
+// as 357.2. The answering member is not documented for the WPL9; HEIZMODUL (0x500) is only the
+// sender of this test frame.
+TEST_CASE("refrigerant pressures: WPL9 decodes bar, unchecked models keep tenths", "[can][mqtt][wpl9]") {
+    const std::string model = HA_DEVICE_MODEL_STR;
+    if (model == "wpl13e" || model == "wpl18e" || model == "ttl33" || model == "wpla7") return;  // own rows
+    const bool wpl9 = model == "wpl9";
+    const struct {
+        uint8_t indexLow;
+        const char* signal;
+    } cases[] = {
+        {0xA6, "ANZEIGE_HOCHDRUCK"  },
+        {0xA7, "ANZEIGE_NIEDERDRUCK"},
+    };
+    for (const auto& c : cases) {
+        INFO(c.signal);
+        resetDiscoveryState();
+        processAndUpdate(0x500, {0xD2, 0x00, 0xFA, 0x07, c.indexLow, 0x0D, 0xF4});  // raw 3572
+        CHECK(mqttFindPayload(std::string("HEIZMODUL/") + c.signal + "/state") == (wpl9 ? "35.72" : "357.2"));
+        const std::string discovery = mqttFindPayload("homeassistant/sensor/heatingpump/");
+        REQUIRE(discovery.find(c.signal) != std::string::npos);
+        CHECK((discovery.find("\"unit_of_measurement\":\"bar\"") != std::string::npos) == wpl9);
+        CHECK((discovery.find("\"device_class\":\"pressure\"") != std::string::npos) == wpl9);
+    }
+}
+
 TEST_CASE("processAndUpdate: short frame is ignored without crash", "[can]") {
     resetDiscoveryState();
     processAndUpdate(0x500, {0xD2, 0x00, 0xFA});
@@ -1265,7 +1291,7 @@ TEST_CASE("defrost running: last defrost duration 0 means a defrost is running (
     resetDiscoveryState();
     const ElsterIndex* ei = GetElsterIndex("ZEITDAUER_LETZTE_ABTAUUNG");
     REQUIRE(ei != nullptr);
-    if (kModel.defrostFromKessel) {   // TTL 33: placeholder 255 here, BETRIEBS_STATUS decides (#136)
+    if (kModel.defrostFromKessel) {  // TTL 33: placeholder 255 here, SCHALTFKT_IWS decides (#172)
         updateSensor(CanMembers[cm_heizmodul], ei, "255");
         updateSensor(CanMembers[cm_heizmodul], ei, "0");
         CHECK(mqttFindPayload("calculated/abtauung_laeuft/state").empty());
@@ -1284,34 +1310,38 @@ TEST_CASE("defrost running: last defrost duration 0 means a defrost is running (
     CHECK(mqttFindPayload("calculated/abtauung_laeuft/state").empty());
 }
 
-TEST_CASE("ttl33: defrost running from KESSEL BETRIEBS_STATUS bit 0x0040 (#136)", "[calc]") {
-    // Recorded on a TTL 33 / WPMW II (#136): bit 0x0040 set during two defrosts and not otherwise,
-    // 0x42 right after a DHW charge and 0x41 after 1.5 h of heating.
+TEST_CASE("ttl33: defrost running from KESSEL SCHALTFKT_IWS bit 0x0100 (#172)", "[calc]") {
+    // Recorded on a TTL 33 / WPMW II over four weeks (#172): SCHALTFKT_IWS reads 256 during the
+    // reversal defrosts and 0 otherwise. BETRIEBS_STATUS bit 0x0040 (#136) is set during normal
+    // heating (0x41, 0x42, 0x43), so it must not switch the sensor.
     resetDiscoveryState();
+    const ElsterIndex* iws = GetElsterIndex("SCHALTFKT_IWS");
     const ElsterIndex* bs = GetElsterIndex("BETRIEBS_STATUS");
+    REQUIRE(iws != nullptr);
     REQUIRE(bs != nullptr);
+    CHECK(iws->isBlacklisted == !kModel.defrostFromKessel);  // only the TTL 33 may poll it
     const char* topic = "calculated/abtauung_laeuft/state";
     if (!kModel.defrostFromKessel) {
-        updateSensor(CanMembers[cm_kessel], bs, "66");       // other models: no defrost source
+        updateSensor(CanMembers[cm_kessel], iws, "256");  // other models: no defrost source
         CHECK(mqttFindPayload(topic).empty());
         return;
     }
     // State after one frame; states are cached, so the steps alternate on/off.
-    auto stateAfter = [&](const CanMember& cm, const char* v) {
+    auto stateAfter = [&](const CanMember& cm, const ElsterIndex* ei, const char* v) {
         mqtt_client_instance().clear();
-        updateSensor(cm, bs, v);
+        updateSensor(cm, ei, v);
         return mqttFindPayload(topic);
     };
-    CHECK(stateAfter(CanMembers[cm_kessel], "1") == "off");        // compressor 1, no defrost
-    CHECK(stateAfter(CanMembers[cm_kessel], "65") == "on");        // 0x41: defrost while heating
-    CHECK(stateAfter(CanMembers[cm_kessel], "63") == "off");       // 0x003f: every bit below 0x0040
-    CHECK(stateAfter(CanMembers[cm_kessel], "66") == "on");        // 0x42: defrost after a DHW charge
-    CHECK(stateAfter(CanMembers[cm_kessel], "128") == "off");      // 0x0080: the bit above
-    CHECK(stateAfter(CanMembers[cm_kessel], "-32704") == "on");    // 0x8040 as signed short
-    CHECK(stateAfter(CanMembers[cm_kessel], "-32768") == "off");   // 0x8000 as signed short
-    CHECK(stateAfter(CanMembers[cm_kessel], "-255").empty());      // not available: no state
-    CHECK(stateAfter(CanMembers[cm_kessel], "abc").empty());       // unparsable: no state
-    CHECK(stateAfter(CanMembers[cm_manager], "64").empty());       // other member: no state
+    const CanMember& kessel = CanMembers[cm_kessel];
+    for (const char* heating : {"65", "66", "67"}) CHECK(stateAfter(kessel, bs, heating).empty());
+    CHECK(stateAfter(kessel, iws, "0") == "off");
+    CHECK(stateAfter(kessel, iws, "256") == "on");
+    CHECK(stateAfter(kessel, iws, "255") == "off");                 // 0x00ff: every bit below
+    CHECK(stateAfter(kessel, iws, "-32512") == "on");               // 0x8100 as signed short
+    CHECK(stateAfter(kessel, iws, "512") == "off");                 // 0x0200: the bit above
+    CHECK(stateAfter(kessel, iws, "-255").empty());                 // not available: no state
+    CHECK(stateAfter(kessel, iws, "abc").empty());                  // unparsable: no state
+    CHECK(stateAfter(CanMembers[cm_manager], iws, "256").empty());  // other member: no state
 }
 
 TEST_CASE("ttl33: compressor state from KESSEL BETRIEBS_STATUS bits 0x0001/0x0002 (#83, #131)", "[calc]") {

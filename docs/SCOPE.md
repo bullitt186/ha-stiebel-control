@@ -29,15 +29,16 @@ settings back.
   binaries built in CI would carry placeholders (see the release job in `.github/workflows/ci.yml`).
 - Writes that are not verified on a real unit of the model: they stay behind a model flag that is
   off until checked ([ADR-0002](adr/0002-model-differences-in-one-compile-time-profile.md)).
-- Other heat pump brands, other bus protocols or a cloud service: Open: to be decided by the
-  maintainer.
+- A cloud service, or anything that needs data outside the home.
+- Heating strategies and optimisation, for example by electricity price: the firmware provides values and controls, the logic
+  belongs in Home Assistant.
+- Other heat pump brands or other bus protocols: Open: to be decided by the maintainer.
 
 ## Direction
 
-Open: to be decided by the maintainer. Current work is in the
-[open issues](https://github.com/bullitt186/ha-stiebel-control/issues): more models and
-verification of writes on further models, counter and COP accuracy, bus analysis tools, and the
-second stage of the OTA encryption migration ([docs/INSTALLATION.md](INSTALLATION.md#ota-encryption-migration)).
+Correct values for each supported model ([ADR-0006](adr/0006-direction-correct-values-per-model.md)): signals, units, counters
+and COP match the unit's display. New models are welcome from people who own the unit, measure and test on it and open the pull
+request; the maintainer reviews them but does not build models he cannot check.
 
 ## Principles
 

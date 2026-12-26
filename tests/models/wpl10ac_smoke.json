@@ -14,8 +14,11 @@
     "{root}/RAUMFERNFUEHLER_2/FEUCHTE/state",
     "{root}/HEIZMODUL/VERDAMPFERTEMP/state",
     "{root}/HEIZMODUL/FEHLERMELDUNG/state",
+    "{root}/HEIZMODUL/RUECKLAUFISTTEMP/state",
     "{root}/HEIZMODUL/ABTAUUNGAKTIV/state",
     "{root}/HEIZMODUL/ZEITDAUER_LETZTE_ABTAUUNG/state",
-    "{root}/calculated/abtauung_laeuft/state"
+    "{root}/HEIZMODUL/WPVORLAUFIST/state",
+    "{root}/calculated/abtauung_laeuft/state",
+    "{root}/calculated/delta_t_continuous/state"
   ]
 }
