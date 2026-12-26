@@ -127,12 +127,23 @@ static bool isIgnoredOnWpl13e(const char* name) {
 // VERDICHTER-based models use (#83).
 static constexpr float COMPRESSOR_ON_VALUE = 3.0f;
 
-void updateSensor(const CanMember &cm, const ElsterIndex *ei, const std::string &value)
-{
+// Refrigerant pressures (kModel.wpc7RefrigerantPressure, #185): below 0 bar is no reading.
+// 0x8000 already decodes to "-255"; raw 0xff01 would decode to -25.5 bar.
+static constexpr uint16_t IDX_MASCHINENDRUCK = 0x0268;
+static constexpr uint16_t IDX_MESSSTROM_NIEDERDRUCK = 0x07a5;
+static const std::string& handleWpc7Pressure(const ElsterIndex* ei, const std::string& value) {
+    static const std::string notAvailable = "-255";
+    if (value[0] != '-') return value;
+    if (ei->Index != IDX_MASCHINENDRUCK && ei->Index != IDX_MESSSTROM_NIEDERDRUCK) return value;
+    return notAvailable;
+}
+
+void updateSensor(const CanMember& cm, const ElsterIndex* ei, const std::string& decoded) {
     // Skip empty values
-    if (value.empty()) {
+    if (decoded.empty()) {
         return;
     }
+    const std::string& value = kModel.wpc7RefrigerantPressure ? handleWpc7Pressure(ei, decoded) : decoded;
     pacedWriteNoteValue(cm, ei, value);
     if (isWpmw2Model() && timeProgramUpdate(cm, ei->Name, value)) return;   // shown as one text per day
     if (isIgnoredOnWpl13e(ei->Name)) return;

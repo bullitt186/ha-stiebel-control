@@ -95,14 +95,14 @@ extern const SignalRequest signalRequests[] = {
     {"QUELLENSOLLTEMPERATUR",      FREQ_10MIN, cm_manager},  // confirmed on manager; see also cm_kessel guess below
     {"WPVORLAUFIST",               FREQ_30S,   cm_kessel},
     {"WP_PUMPENSTATUS",            FREQ_30S,   cm_kessel},
+    {"MASCHINENDRUCK",             FREQ_30S,   cm_kessel},  // high pressure, bar (display-checked, #185)
+    {"MESSSTROM_NIEDERDRUCK",      FREQ_30S,   cm_kessel},  // low pressure, bar (display-checked, #185)
 
     // Index matches an existing ElsterTable row but the source project
     // documents a different Type — reusing the existing row as-is (see
     // header comment). Values may be mis-scaled until verified.
     {"MAX_WASSERDRUCK",            FREQ_10MIN, cm_kessel},  // TTF07c: HDSENSORMAX, et_dec_val expected (row has et_default)
-    {"MASCHINENDRUCK",             FREQ_30S,   cm_kessel},  // TTF07c: DRUCK_HOCHDRUCK, et_cent_val expected (row has et_default)
     // -255 on real WPC7 (EnderBow, PR #27): {"MATERIALNUMMER_HIGH",        FREQ_30S,   cm_kessel},  // TTF07c: HKISTTEMP, et_dec_val expected (row has et_default) — name mismatch too, low confidence
-    // -255 on real WPC7 (EnderBow, PR #27): {"MESSSTROM_NIEDERDRUCK",      FREQ_30S,   cm_kessel},  // TTF07c: DRUCK_NIEDERDRUCK, et_cent_val expected (row has et_default)
 
     // Index + Type match an existing row, name differs — same underlying
     // Elster signal, just curated under a different name already.
