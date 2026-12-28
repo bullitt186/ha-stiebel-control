@@ -672,28 +672,28 @@ void processCalculatedSensors() {
     if (!initialized) return; // Wait for request manager to start
     
     // Check and publish Delta T sensors
-    if (now >= nextDeltaTUpdate) {
+    if (millisReached(now, nextDeltaTUpdate)) {
         publishDeltaTContinuous();
         publishDeltaTRunning();
         publishRegelabweichung();
         nextDeltaTUpdate = now + (CALC_DELTA_T_FREQUENCY * 1000UL) + getRandomInRange(0, 1000);
     }
-    
+
     // Check and publish Compressor sensor
-    if (now >= nextCompressorUpdate) {
+    if (millisReached(now, nextCompressorUpdate)) {
         publishCompressorActive();
         nextCompressorUpdate = now + (CALC_COMPRESSOR_FREQUENCY * 1000UL) + getRandomInRange(0, 1000);
     }
-    
+
     // Check and publish Date/Time sensors
-    if (now >= nextDateTimeUpdate) {
+    if (millisReached(now, nextDateTimeUpdate)) {
         publishDate();
         publishTime();
         nextDateTimeUpdate = now + (CALC_DATETIME_FREQUENCY * 1000UL) + getRandomInRange(0, 1000);
     }
-    
+
     // Check and publish CAN diagnostic sensors
-    if (now >= nextCanDiagUpdate) {
+    if (millisReached(now, nextCanDiagUpdate)) {
         publishCanDiagnostics();
         publishMqttDiagnostics();
         nextCanDiagUpdate = now + (CALC_CAN_DIAG_FREQUENCY * 1000UL) + getRandomInRange(0, 1000);

@@ -2572,6 +2572,112 @@ TEST_CASE("request manager: table resolved once, unknown/blacklisted skipped", "
 }
 
 // ============================================================================
+// millis() is 32 bit on the ESP32 and restarts at 0 after 2^32 ms (49.7 days)
+// ============================================================================
+
+static constexpr unsigned long MILLIS_WRAP = 4294967296UL;  // 2^32
+
+TEST_CASE("millisReached: exact boundaries, also across the rollover", "[can][rollover]") {
+    CHECK_FALSE(millisReached(999, 1000));
+    CHECK(millisReached(1000, 1000));
+    CHECK(millisReached(1001, 1000));
+    CHECK_FALSE(millisReached(MILLIS_WRAP - 1, 0));
+    CHECK(millisReached(0, 0));
+    CHECK(millisReached(0, MILLIS_WRAP - 1));
+}
+
+TEST_CASE("request manager: polling continues after the millis() rollover", "[can][rollover]") {
+    resetNumberLimits(true);
+    requestManagerStarted = false;
+    requestManagerStartTime = 0;
+    signalProcessingStartIndex = 0;
+    nextRequestTime.clear();
+    fake_millis() = MILLIS_WRAP - 100000;
+    processSignalRequests();
+    fake_millis() += STARTUP_DELAY_MS;
+    processSignalRequests();
+    REQUIRE(nextRequestTime.size() == 4);  // AUSSENTEMP@KESSEL + SPEICHERISTTEMP@3 members
+
+    // Due 300 ms after the rollover: not polled 500 ms before it
+    for (auto& kv : nextRequestTime) kv.second = 300;
+    fake_can().sent.clear();
+    fake_millis() = MILLIS_WRAP - 500;
+    for (int i = 0; i < 10; i++) processSignalRequests();
+    CHECK(fake_can().sent.empty());
+
+    // Due 200 ms before the rollover, but the turn comes only after it: every signal once
+    for (auto& kv : nextRequestTime) kv.second = MILLIS_WRAP - 200;
+    fake_can().sent.clear();
+    fake_millis() = 300;
+    for (int i = 0; i < 10; i++) processSignalRequests();
+    CHECK(fake_can().sent.size() == 4);
+
+    requestManagerStarted = false;
+    requestManagerStartTime = 0;
+    nextRequestTime.clear();
+    signalProcessingStartIndex = 0;
+    resetNumberLimits();
+    fake_millis() = 0;
+}
+
+TEST_CASE("calculated sensors: updates continue after the millis() rollover", "[calculated][rollover]") {
+    unsigned long* const schedules[] = {&nextDeltaTUpdate, &nextCompressorUpdate, &nextDateTimeUpdate, &nextCanDiagUpdate};
+    requestManagerStarted = true;
+    processCalculatedSensors();  // first call sets up the schedules
+
+    // Due 300 ms after the rollover: not run 500 ms before it
+    for (auto* s : schedules) *s = 300;
+    fake_millis() = MILLIS_WRAP - 500;
+    processCalculatedSensors();
+    for (auto* s : schedules) CHECK(*s == 300);
+
+    // Due 200 ms before the rollover, next call after it: run and scheduled again
+    for (auto* s : schedules) *s = MILLIS_WRAP - 200;
+    fake_millis() = 300;
+    processCalculatedSensors();
+    const unsigned long intervals[] = {CALC_DELTA_T_FREQUENCY, CALC_COMPRESSOR_FREQUENCY, CALC_DATETIME_FREQUENCY,
+                                       CALC_CAN_DIAG_FREQUENCY};
+    for (size_t i = 0; i < 4; i++) {
+        CHECK(*schedules[i] >= 300 + intervals[i] * 1000UL);
+        CHECK(*schedules[i] < 300 + intervals[i] * 1000UL + 1000);  // up to 1 s jitter
+    }
+
+    for (auto* s : schedules) *s = 0;
+    requestManagerStarted = false;
+    fake_millis() = 0;
+}
+
+TEST_CASE("fault list: reading continues after the millis() rollover", "[faults][rollover]") {
+    const auto saved = faultList;
+    faultList.pos = -1;
+    faultList.publishAt = 0;
+
+    // Cycle due 300 ms after the rollover: not started 500 ms before it
+    faultList.nextCycle = 300;
+    fake_can().sent.clear();
+    fake_millis() = MILLIS_WRAP - 500;
+    faultListStep();
+    CHECK(fake_can().sent.empty());
+
+    // Publishing due 300 ms after the rollover: still pending 500 ms before it
+    faultList.publishAt = 300;
+    faultListStep();
+    CHECK(faultList.publishAt == 300);
+
+    // Both due 200 ms before the rollover, next call after it
+    faultList.nextCycle = MILLIS_WRAP - 200;
+    faultList.publishAt = MILLIS_WRAP - 200;
+    fake_millis() = 300;
+    faultListStep();
+    CHECK(fake_can().sent.size() == 1);  // first field of the new cycle
+    CHECK(faultList.publishAt == 0);     // published
+
+    faultList = saved;
+    fake_can().sent.clear();
+    fake_millis() = 0;
+}
+
+// ============================================================================
 // #55: SG Ready read-back without delay()
 // ============================================================================
 

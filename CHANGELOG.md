@@ -7,6 +7,14 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions: [Sem
 
 ## [Unreleased]
 
+### Fixed
+
+- Values no longer freeze after 49.7 days without a restart. When the millisecond counter of the ESP32
+  started again at 0, most signals were not requested for another 49.7 days: Home Assistant kept showing the
+  last values, while the device stayed online. The calculated sensors and the fault list had the same
+  problem. Until you update, restart the ESP32 at least once a month (seen on a WPC 10 with `wpf10`)
+  ([#205](https://github.com/bullitt186/ha-stiebel-control/issues/205)).
+
 ## [2.10.0] — 2026-12-24
 
 This release brings energy counters and COP to the WPC 7, the display counters to the WPL-A 07, and the

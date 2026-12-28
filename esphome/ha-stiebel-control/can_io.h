@@ -141,6 +141,12 @@ const ElsterIndex *processCanMessage(const std::vector<uint8_t> &msg, uint32_t c
     return ei;
 }
 
+// True once millis() has reached `due`. millis() restarts at 0 every 49.7 days (2^32 ms), so
+// `now >= due` fails around that moment; the signed difference does not (up to 24.8 days apart).
+inline bool millisReached(unsigned long now, unsigned long due) {
+    return static_cast<int32_t>(static_cast<uint32_t>(now) - static_cast<uint32_t>(due)) >= 0;
+}
+
 // ============================================================================
 // NON-BLOCKING READ-BACK AFTER A WRITE (replaces delay(100) in the SG Ready path)
 // ============================================================================
