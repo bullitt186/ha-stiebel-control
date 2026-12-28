@@ -13,7 +13,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions: [Sem
   started again at 0, most signals were not requested for another 49.7 days: Home Assistant kept showing the
   last values, while the device stayed online. The calculated sensors and the fault list had the same
   problem. Until you update, restart the ESP32 at least once a month (seen on a WPC 10 with `wpf10`)
-  ([#205](https://github.com/bullitt186/ha-stiebel-control/issues/205)).
+  ([#205](https://github.com/bullitt186/ha-stiebel-control/issues/205), [#206](https://github.com/bullitt186/ha-stiebel-control/pull/206), @stefan-frank).
 
 ## [2.10.0] — 2026-12-24
 
