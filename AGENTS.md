@@ -65,6 +65,8 @@ with them. A one-test-at-a-time red/green cycle is not required.
   that something was called.
 - Tests are fast, deterministic and offline. A flaky test is a bug to fix, not to
   re-run.
+- While you work, run only the tests of what you change; run everything once when
+  you believe you are done. Do not repeat a green run on unchanged files.
 - Changing an expected value in an existing test needs a reason in the commit
   message that names the source of the new value.
 - Coverage shows what ran, not whether a test notices a wrong result. Run mutation
@@ -72,8 +74,8 @@ with them. A one-test-at-a-time red/green cycle is not required.
   not only new functions (see Commands below); kill a surviving mutant
   with a test, or say in the pull request why it is equivalent. Without a
   mutation tool, mutate by hand: for each changed branch or condition, break it
-  (invert, drop, return a constant), run the tests, revert, and list each mutant
-  with its result in the pull request. Reasoning about mutants without running
+  (invert, drop, return a constant), run the tests that cover it, revert, and list
+  each mutant with its result in the pull request. Reasoning about mutants without running
   them does not count.
 - Do not weaken lint rules, thresholds or checks to make a change pass; fix the
   code. A justified exception gets a comment next to it and a note in the commit
@@ -113,8 +115,9 @@ request; releases and tags follow the
 
 ### Before you open the pull request
 
-- Run the repository's **fast check** before every commit and the **full check**
-  when your change can affect what it covers (see Commands below). Both must pass.
+- Run the repository's **fast check** before you commit finished work and the
+  **full check** when your change can affect what it covers (see Commands below).
+  Both must pass.
 - Merge or rebase onto the current default branch and run the checks again.
 - Fill in the pull request template completely; tick only what you did and say
   why anything stays unticked.

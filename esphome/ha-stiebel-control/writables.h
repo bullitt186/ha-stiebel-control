@@ -212,16 +212,18 @@ static std::set<std::string> discoveredWritableSelects;
 // MQTT WRITABLE NUMBER (for temperature setpoints, etc.)
 // ============================================================================
 
-// Discovery follows state ownership, which may differ from the write target.
 // Step shown in HA. WPL9: the WPM stores the DHW setpoints in 0.5 K (bus scan 2026-12-06 read
 // 47.5 and 55.5, et_dec_val), so the 1 K default of the table row would hide half degrees.
 inline float writableNumberStep(const WritableNumberConfig& config) {
     if (kModel.dhwHalfDegreeStep && (strcmp(config.signalName, "EINSTELL_SPEICHERSOLLTEMP") == 0 ||
                                      strcmp(config.signalName, "EINSTELL_SPEICHERSOLLTEMP2") == 0))
         return 0.5f;
+    // WPL9: the WPM3 display sets the heating curve in 0.01 steps (et_cent_val)
+    if (kModel.heatingCurveOnManager && strcmp(config.signalName, "HEIZKURVE") == 0) return 0.01f;
     return config.step;
 }
 
+// Discovery follows state ownership, which may differ from the write target.
 static const CanMember* getWritableNumberMember(const WritableNumberConfig& config) {
     // WPMW II: the heating curve lives on the MANAGER, not on KESSEL_CANB
     // WPMW II heating circuit 2 settings stay on MISCHERMODUL_3 (no model routing)

@@ -4,7 +4,8 @@
  * The model comes from the build flag -DHA_DEVICE_MODEL=<model> (set from the
  * `device_model` substitution). This file is the only place that looks at it:
  *   - preprocessor switches for the signal table and the language files
- *     (HA_CONTROLLER_WPMW2, HA_CONTROLLER_WPM3, HA_ELSTER_WPL_FAMILY),
+ *     (HA_CONTROLLER_WPMW2, HA_CONTROLLER_WPM3, HA_CONTROLLER_WPL9,
+ *     HA_ELSTER_WPL_FAMILY),
  *   - `kModel`, a constexpr ModelProfile with the capability flags that the
  *     C++ code and the YAML lambdas read instead of comparing model names.
  *
@@ -41,9 +42,18 @@
 #if HA_MODEL_ID == HA_MODEL_ID_wpl13e || HA_MODEL_ID == HA_MODEL_ID_wpl18e || HA_MODEL_ID == HA_MODEL_ID_ttl33
   #define HA_CONTROLLER_WPMW2
 #endif
+// KESSEL SCHALTFKT_IWS is polled as the defrost source (TTL 33, #172); blacklisted on all other models
+#if HA_MODEL_ID == HA_MODEL_ID_ttl33
+#define HA_HAS_DEFROST_SCHALTFKT_IWS
+#endif
 // Display-confirmed WPM counter family at 0x514: electrical and lifetime counters (WPL9, WPL-A 07 #119).
 #if HA_MODEL_ID == HA_MODEL_ID_wpl9 || HA_MODEL_ID == HA_MODEL_ID_wpla7
 #define HA_HAS_WPM_DISPLAY_COUNTERS
+#endif
+// WPL9 only: refrigerant circuit of the HEIZMODUL in the signal table (pressures #195, superheat,
+// evaporator temperature), decoded like the WPMW II / WPL-A rows
+#if HA_MODEL_ID == HA_MODEL_ID_wpl9
+#define HA_CONTROLLER_WPL9
 #endif
 // WPL9 controller mode vocabulary only (WPL-A 07 keeps the WPM3 names).
 #if HA_MODEL_ID == HA_MODEL_ID_wpl9
@@ -57,11 +67,6 @@
 // WPL-A manager (WPL-A 07): WPL-A status, pump and tuning registers in the signal table
 #if HA_MODEL_ID == HA_MODEL_ID_wpla7
   #define HA_CONTROLLER_WPLA
-#endif
-// WPL 9 (WPM3): refrigerant-circuit registers of the HEIZMODUL (pressures, superheat, evaporator
-// temperature) in the signal table, decoded like the WPMW II / WPL-A rows
-#if HA_MODEL_ID == HA_MODEL_ID_wpl9
-  #define HA_CONTROLLER_WPL9
 #endif
 // WPL family registers (CAN-B models and WPM3) in the signal table
 #if HA_MODEL_ID == HA_MODEL_ID_wpl17 || HA_MODEL_ID == HA_MODEL_ID_wpl23 || \
@@ -89,7 +94,7 @@ struct ModelProfile {
     bool compressorFromKessel;    // HEIZMODUL answers VERDICHTER with placeholders; the compressor
                                   // state comes from KESSEL BETRIEBS_STATUS (TTL 33, #68, #83, #131)
     bool defrostFromKessel;       // HEIZMODUL answers ZEITDAUER_LETZTE_ABTAUUNG with a placeholder;
-                                  // "defrost running" is KESSEL BETRIEBS_STATUS bit 0x0040 (TTL 33, #136)
+                                  // "defrost running" is KESSEL SCHALTFKT_IWS bit 0x0100 (TTL 33, #172)
 
     bool wpmProgramLabels = false;    // WPL9 controller mode vocabulary
     bool wpmDisplayCounters = false;  // WPM counter family at 0x514
