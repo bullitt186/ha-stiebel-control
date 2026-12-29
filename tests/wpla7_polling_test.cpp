@@ -10,6 +10,7 @@
 // runtimes heating, DHW, defrost (cooling is not enabled on the unit); one starts row (thousands).
 int main() {
     int electrical = 0, heat = 0, runtime = 0, parts = 0;
+    bool wplVorlaufIws = false, ruecklaufIws = false;
     for (size_t i = 0; i < SIGNAL_REQUEST_COUNT_VALUE; ++i) {
         const auto& r = signalRequests[i];
         if (strncmp(r.signalName, "EL_AUFNAHMELEISTUNG_", sizeof("EL_AUFNAHMELEISTUNG_") - 1) == 0) {
@@ -29,6 +30,13 @@ int main() {
             ++parts;
         }
         assert(strcmp(r.signalName, "LZ_VERD_1_HEIZBETRIEB") != 0);
+        // The Delta T pair must be complete on one member (deltaTInputs() pairs flow and
+        // return of one measuring circuit): HEIZMODUL answers both on the WPL-A (#182),
+        // the KESSEL return is 0x8000. The existing KESSEL flow and HEIZMODUL_WPL return
+        // rows stay for their entities.
+        if (strcmp(r.signalName, "WPVORLAUFIST") == 0 && r.member == cm_heizmodul) wplVorlaufIws = true;
+        if (strcmp(r.signalName, "RUECKLAUFISTTEMP") == 0 && r.member == cm_heizmodul) ruecklaufIws = true;
     }
     assert(electrical == 8 && heat == 12 && runtime == 3 && parts == 1);
+    assert(wplVorlaufIws && ruecklaufIws);
 }

@@ -48,6 +48,7 @@ See the [migration instructions](INSTALLATION.md#ota-encryption-migration) and
 | `can_mosi_pin` | SPI MOSI (MCP2515 only) | board-specific — see note below |
 | `can_miso_pin` | SPI MISO (MCP2515 only) | board-specific — see note below |
 | `can_cs_pin` | SPI CS (MCP2515 only) | board-specific — see note below |
+| `api_reboot_timeout` | The device restarts after this long without a client on the native API (ESPHome's [`api: reboot_timeout`](https://esphome.io/components/api/#configuration-variables)). `"0s"` switches the restart off, for setups that use MQTT only; see [Native API](INSTALLATION.md#native-api-add-the-device-or-switch-off-the-restart) | `"15min"` |
 | `can_bit_rate` | CAN bus speed: `20kbps` (CAN-A: WPL13E/WPF10/WPC7) or `50kbps` (CAN-B: WPL17/WPL23/WPL10AC/WPLA7) | `20kbps` |
 | `disable_sg_ready` | `"true"` hides all SG Ready entities (models without SG Ready input) | `"false"` |
 | `read_only` | `"true"`: never write to the heat pump — no setpoint/mode/climate entities, clock buttons hidden; reading and bus scan keep working | `"false"` |
@@ -382,7 +383,7 @@ Published to `heatingpump/calculated/` MQTT topics and auto-discovered in HA:
 | Delta T (running) | `heatingpump/calculated/delta_t_running/state` | Same, only when compressor active |
 | Control deviation | `heatingpump/calculated/regelabweichung/state` | KESSEL return sensor (control sensor HK1) − return setpoint |
 | Compressor active | `heatingpump/calculated/compressor_active/state` | on/off |
-| Defrost running | `heatingpump/calculated/abtauung_laeuft/state` | on/off; on while the heat pump module's last defrost duration (`ZEITDAUER_LETZTE_ABTAUUNG`) reads 0, i.e. a defrost is running |
+| Defrost running | `heatingpump/calculated/abtauung_laeuft/state` | on/off; on while the heat pump module's last defrost duration (`ZEITDAUER_LETZTE_ABTAUUNG`) reads 0, i.e. a defrost is running. `ttl33`: on while KESSEL `SCHALTFKT_IWS` has bit `0x0100` set |
 | Compressor starts today | `heatingpump/calculated/verdichter_starts_heute/state` | Starts since the heat pump's midnight; an off phase under 2 min does not count as a new start |
 | Compressor runtime today | `heatingpump/calculated/verdichter_laufzeit_heute/state` | Minutes the compressor ran today (30 s resolution) |
 | Runtime per start today | `heatingpump/calculated/verdichter_laufzeit_mittel/state` | Runtime today ÷ starts today, in minutes |

@@ -54,6 +54,12 @@ extern const SignalRequest signalRequests[] = {
     // and KESSEL_CANB answer the placeholder 0x00fa on this index, so it is requested here only.
     {"FEHLERMELDUNG",              FREQ_1MIN,  cm_heizmodul},
     {"VERDAMPFERTEMP",             FREQ_30S,   cm_heizmodul},
+    {"WPVORLAUFIST",               FREQ_30S,   cm_heizmodul},   // flow temperature, Delta T input
+    // Return temperature from the same member: deltaTInputs() only pairs sensors of one
+    // measuring circuit (HEIZMODUL = IWS B1/B2). Scan 2026-12-08: 0x0016 answers 25.4 °C.
+    // KESSEL RUECKLAUFISTTEMP below stays for its entity/fallback; mixing the circuits
+    // (IWS flow + boiler return) is what produced the misleading readings.
+    {"RUECKLAUFISTTEMP",           FREQ_30S,   cm_heizmodul},
     {"ABTAUUNGAKTIV",              FREQ_1MIN,  cm_heizmodul},
     {"STARTS_ABTAUUNG",            FREQ_30MIN, cm_heizmodul},
     // 0 while a defrost runs (calculated abtauung_laeuft), the same source the WPL13E uses.

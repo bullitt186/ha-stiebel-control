@@ -24,6 +24,7 @@ substitutions:
   can_debug: "false"          # "true": build in the raw CAN frame stream (can_debug.h) and its RX/TX observers
   can_debug_queue_size: "256" # frames buffered by the CAN frame stream (can_debug.h, RAM only while on: 16 bytes each); lower it on boards with little free RAM
   can_raw_write: "false"      # "true": allow free writes via <root>/raw/write, needs can_debug "true"; any MQTT client with broker access can then write any value
+  api_reboot_timeout: 15min   # restart if no native API client for this long; "0s": off (MQTT only)
   # Network package from this folder: network_wifi.yaml (default) or network_ethernet_w5500.yaml
   network_package: "network_wifi.yaml"
 
@@ -36,7 +37,7 @@ esphome:
   friendly_name: ${friendly_name}
   project:
     name: "bullitt186.ha-stiebel-control"
-    version: "2.9.0"
+    version: "2.10.0"
   on_boot:
     priority: 600
     then:
@@ -124,7 +125,7 @@ debug:
 #                                       #
 #########################################
 api:
-  reboot_timeout: 15min
+  reboot_timeout: ${api_reboot_timeout}
   encryption:
     key: !secret api_encryption_key
 

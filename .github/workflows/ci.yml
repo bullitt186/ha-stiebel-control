@@ -235,7 +235,7 @@ jobs:
           EOF
 
       - name: Create GitHub Release
-        uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
+        uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3.0.6
         with:
           body_path: release_notes.md
           # No firmware binaries attached — they are compiled with placeholder credentials
@@ -293,6 +293,9 @@ jobs:
 
       - name: Check firmware module includes (no cycles, main header size, common.yaml list)
         run: python3 tests/check_modules.py
+
+      - name: Check Delta T pair completeness per model
+        run: python3 tests/check_signal_requests.py
 
       - name: Validate YAML files
         run: |

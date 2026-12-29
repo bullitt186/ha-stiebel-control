@@ -21,6 +21,7 @@ substitutions:
   can_id_pc: "0x680"
   can_bit_rate: 20kbps             # 20kbps = CAN-A (WPL13E/WPF10/WPC7); WPL17/WPL23/WPL10AC need 50kbps (CAN-B)
   # disable_sg_ready: "true"      # hide SG Ready entities in HA (default "false")
+  # api_reboot_timeout: "0s"      # MQTT only, no ESPHome integration in HA: no restart without API client (default 15min)
   # read_only: "true"             # never write to the heat pump: no setpoints, modes or clock sync (default "false")
 
 packages:
@@ -46,6 +47,7 @@ packages:
 #   can_miso_pin: GPIO19
 #   can_cs_pin: GPIO5
 #   can_id_pc: "0x680"
+#   # api_reboot_timeout: "0s"    # MQTT only, no ESPHome integration in HA: no restart without API client (default 15min)
 #
 # packages:
 #   board: !include ha-stiebel-control/board_esp32.yaml

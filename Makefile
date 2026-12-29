@@ -64,6 +64,7 @@ compile-s2:
 # and the deprecated board_esp32s2.yaml alias must still resolve
 check: test compile compile-esp32
 	cd esphome && esphome config ci_heatingpump_s2.yaml > /dev/null
+	python3 tests/check_signal_requests.py
 
 # Stream live logs from connected device
 logs:

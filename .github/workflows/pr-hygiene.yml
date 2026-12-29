@@ -18,4 +18,4 @@ permissions:
 
 jobs:
   hygiene:
-    uses: bullitt186/repo-kit/.github/workflows/hygiene-reusable.yml@f67f1b6246e23a8bb6b0fcb828032ecd0bb2a9af # stable-v2
+    uses: bullitt186/repo-kit/.github/workflows/hygiene-reusable.yml@6941c5ec0749436e9e611321df6e6e3f1f8b5e92 # stable-v2
