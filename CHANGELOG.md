@@ -14,8 +14,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions: [Sem
   defrost count and last defrost duration, the booster heater runtimes, the flow rate, the bivalence and
   limit temperatures and the runtime of the second heat generator. The registers were found with a bus
   scan of a WPL 09 ACS classic. The entities appear on their own.
-- **WPL9: the heating curve of circuit 1 is a number** in 0.01 steps, read and written on the MANAGER (0x480).
-  The WPM3 does not take a written value over yet, see [docs/WPL9.md](docs/WPL9.md#dhw-and-heating-curve-routing).
+- **WPL9: the heating curve of circuit 1 is a writable number** in 0.01 steps. It is read on the MANAGER (0x480)
+  and written on MISCHERMODUL_2 (0x601), the member that takes the value over, see [docs/WPL9.md](docs/WPL9.md#dhw-and-heating-curve-routing).
 
 ### Changed
 

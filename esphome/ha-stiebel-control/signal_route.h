@@ -28,6 +28,9 @@ inline SignalRoute resolveSignalRoute(const ModelProfile& model, uint16_t index,
     // WPL17: DHW setpoints and the heating curve live on KESSEL_CANB.
     if (model.canBRoutes && (index == 0x0013 || index == 0x0a06 || index == 0x010e))
         return {cm_kessel_canb, cm_kessel_canb, cm_kessel_canb};
+    // WPL9: the MANAGER shows the heating curve HK1 but refuses writes; MISCHERMODUL_2 (0x601) takes
+    // them, the MANAGER and the display follow (raw write test on a WPL 09 ACS classic, 2026-12-29).
+    if (model.heatingCurveOnManager && index == 0x010e) return {cm_mischermodul_2, cm_manager, cm_manager};
     return {fallback, fallback, fallback};
 }
 inline SignalRoute resolveSignalRoute(uint16_t index, CanMemberType fallback) {

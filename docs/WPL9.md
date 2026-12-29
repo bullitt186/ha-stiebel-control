@@ -53,7 +53,7 @@ No extra active FET requests or register renaming is added.
 | Kessel/auxiliary targets and effective DHW target | KESSEL (0x180) | Generic target labels are not an exact WPM display mapping |
 | Return, room targets, Kessel target and effective DHW target | MANAGER (0x480) | Fresh feedback; KESSEL return produced invalid -255 |
 | Editable DHW settings 1/2 (comfort / ECO) | MANAGER (0x480) | Bus scan 2026-12-06: 50.0 / 47.5 degree C; earlier KESSEL_CANB (0x201) writes did not change the WPM |
-| Heating curve HK1 (`HEIZKURVE` 0x010e) | MANAGER (0x480) | Bus scan 2026-12-06: 0.32 (KESSEL answered 0.00); writable number since this change |
+| Heating curve HK1 (`HEIZKURVE` 0x010e) | MANAGER (0x480) | Bus scan 2026-12-06: 0.32 (KESSEL answered 0.00); writes go to MISCHERMODUL_2 (0x601), see below |
 | Compressor-1 heating/cooling runtime | HEIZMODUL (0x500) | Whole-hour values 6129/2803 reached MQTT and HA; display-label mapping remains to be compared |
 | Electrical/heat energy counters | HEIZMODUL (0x500) | Fresh valid counter responses, including zero; meter accuracy is not independently calibrated |
 | Raw compressor signal | HEIZMODUL (0x500) | Fresh numeric feedback; physical unit and all operating states remain unverified |
@@ -78,7 +78,7 @@ measurement. The exact WPM target association remains a separate display check.
 | --- | --- | --- | --- |
 | EINSTELL_SPEICHERSOLLTEMP (0x0013) | 0x480 | 0x480 | 0x480, ten minutes |
 | EINSTELL_SPEICHERSOLLTEMP2 (0x0a06) | 0x480 | 0x480 | 0x480, ten minutes |
-| HEIZKURVE (0x010e) | 0x480 | 0x480 | 0x480, ten minutes |
+| HEIZKURVE (0x010e) | 0x601 | 0x480 | 0x480, ten minutes |
 
 The DHW setpoints first used KESSEL_CANB (0x201). The owner found that the
 `KESSEL_CANB` numbers had no effect on the WPM. A table bus scan on 2026-12-06
@@ -86,9 +86,9 @@ read the WPM's own values on the MANAGER: DHW comfort 50.0, DHW ECO 47.5 and
 heating curve 0.32. The KESSEL answered 55.5 for 0x0013 and 0.00 for the heating
 curve; no member 0x201 answered in that scan. The ISG Modbus integration exposes
 the same three settings on the WPM (`comfort_temperature_dhw`, `eco_temperature_dhw`,
-`heating_curve_rise_hk_1`). The WPL9 profile now writes and reads all three on the
-MANAGER, the member that already carries the room setpoints and the operating mode.
-SG Ready uses the same route.
+`heating_curve_rise_hk_1`). The WPL9 profile now reads all three on the
+MANAGER, the member that already carries the room setpoints and the operating mode,
+and writes the two DHW setpoints there. SG Ready uses the same route.
 
 The DHW setpoints use 0.5 K steps in Home Assistant, as the WPM stores them
 (et_dec_val: 47.5 is raw 475).
@@ -96,11 +96,9 @@ The DHW setpoints use 0.5 K steps in Home Assistant, as the WPM stores them
 Written DHW setpoints are confirmed on the WPM3 display (WPL 09 ACS classic,
 2026-12-29).
 
-**The heating curve write does not work yet.** On 2026-12-29 the frame
-`90 00 fa 01 0e 00 23` (0.35 to the MANAGER) left the display and the MANAGER at
-0.32. MISCHERMODUL_2 (0x601) and BEDIENMODUL_2 (0x301) also answer 0x010e with
-0.32; whether one of them accepts the write is still to be tested. The number uses
-0.01 steps, as the display does.
+The heating curve is written on MISCHERMODUL_2 (0x601). Tests on the same unit,
+2026-12-29: the MANAGER ignored a write of 0.35; MISCHERMODUL_2 took 0.33 and the
+MANAGER and the display then showed 0.33 as well. The number uses 0.01 steps, as the display does.
 
 After the update the numbers `number.<device>_manager_einstell_speichersolltemp`,
 `..._einstell_speichersolltemp2` and `number.<device>_manager_heizkurve_set` appear.

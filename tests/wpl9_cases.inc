@@ -98,9 +98,14 @@ TEST_CASE("WPL9 SG Ready adapter shares DHW destinations and keeps room writes",
     fake_millis() = 0;
 }
 
-TEST_CASE("WPL9 heating curve is written and read on the MANAGER", "[routes][mqtt][can]") {
-    // Only the WPL9 profile routes the heating curve of circuit 1 to the MANAGER (0x480), the
-    // member signal_requests_wpl9.h polls HEIZKURVE (0x010e) from.
+TEST_CASE("WPL9 heating curve is written on MISCHERMODUL_2 and read on the MANAGER", "[routes][mqtt][can]") {
+    // Raw write test on a WPL 09 ACS classic (2026-12-29): the MANAGER (0x480) ignored a write of
+    // 0x010e, MISCHERMODUL_2 (0x601) took 0x0021 and the MANAGER then answered 0x0021 too.
+    const auto route = resolveSignalRoute(kProfileWpl9, 0x010e, cm_kessel_canb);
+    CHECK(route.writeMember == cm_mischermodul_2);
+    CHECK(route.readMember == cm_manager);
+    CHECK(route.stateMember == cm_manager);
+    CHECK(resolveSignalRoute(kProfileGeneric, 0x010e, cm_kessel_canb).writeMember == cm_kessel_canb);
     CHECK(kProfileWpl9.heatingCurveWritable());
     CHECK_FALSE(kProfileGeneric.heatingCurveWritable());
     CHECK_FALSE(kProfileWpl18e.heatingCurveWritable());
@@ -127,7 +132,15 @@ TEST_CASE("WPL9 heating curve is written and read on the MANAGER", "[routes][mqt
     fake_can().sent.clear();
     CHECK(handleSetCommand("heatingpump/MANAGER/HEIZKURVE/set", "0.35"));
     REQUIRE(fake_can().sent.size() == 2);  // write + read-back request
-    CHECK(fake_can().sent[0] == std::vector<uint8_t>{0x90, 0x00, 0xfa, 0x01, 0x0e, 0x00, 0x23});
+    CHECK(fake_can().sent[0] == std::vector<uint8_t>{0xc0, 0x01, 0xfa, 0x01, 0x0e, 0x00, 0x23});
+    CHECK(fake_can().sent[1] == std::vector<uint8_t>{0x91, 0x00, 0xfa, 0x01, 0x0e, 0x00, 0x00});
+    // Both members are read again once settled, so HA gets the new MANAGER value.
+    fake_can().sent.clear();
+    fake_millis() += READBACK_SETTLE_MS;
+    pendingReadbackStep();
+    pendingReadbackStep();
+    REQUIRE(fake_can().sent.size() == 2);
+    CHECK(fake_can().sent[0] == std::vector<uint8_t>{0xc1, 0x01, 0xfa, 0x01, 0x0e, 0x00, 0x00});
     CHECK(fake_can().sent[1] == std::vector<uint8_t>{0x91, 0x00, 0xfa, 0x01, 0x0e, 0x00, 0x00});
     resetDiscoveryState();
 }

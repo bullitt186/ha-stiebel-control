@@ -229,8 +229,7 @@ static const CanMember* getWritableNumberMember(const WritableNumberConfig& conf
     // WPMW II heating circuit 2 settings stay on MISCHERMODUL_3 (no model routing)
     if (config.member == cm_mischermodul_3)
         return &CanMembers[cm_mischermodul_3];
-    // WPL9: polled on the MANAGER (signal_requests_wpl9.h), so it is written there too
-    if ((isWpmw2Model() || kModel.heatingCurveOnManager) && strcmp(config.signalName, "HEIZKURVE") == 0)
+    if (isWpmw2Model() && strcmp(config.signalName, "HEIZKURVE") == 0)
         return &CanMembers[cm_manager];
     const SignalRoute route = resolveSignalRoute(
         GetElsterIndex(config.signalName)->Index, config.member);

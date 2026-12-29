@@ -350,6 +350,8 @@ void writeConfiguredSignal(CanMemberType fallback, const char* name, const char*
     const SignalRoute route = resolveSignalRoute(ei->Index, fallback);
     writeSignal(&CanMembers[route.writeMember], name, value);
     readSignal(&CanMembers[route.readMember], ei);
+    // writeSignal() reads only the written member again once settled; the queue drops a duplicate
+    scheduleReadback(&CanMembers[route.readMember], ei, READBACK_SETTLE_MS);
 }
 
 void updateTime(CanMember cm, const char *str_time)

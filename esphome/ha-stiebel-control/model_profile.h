@@ -98,7 +98,7 @@ struct ModelProfile {
 
     bool wpmProgramLabels = false;    // WPL9 controller mode vocabulary
     bool wpmDisplayCounters = false;  // WPM counter family at 0x514
-    bool heatingCurveOnManager = false;  // heating curve HK1 written and read on the MANAGER (WPL9)
+    bool heatingCurveOnManager = false;  // heating curve HK1 read on the MANAGER, written on 0x601 (WPL9)
     bool dhwHalfDegreeStep = false;      // DHW setpoints in 0.5 K steps (WPL9: WPM holds 47.5 / 55.5)
 
     constexpr bool heatingCurveWritable() const {
