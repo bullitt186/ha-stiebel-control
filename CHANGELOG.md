@@ -14,7 +14,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions: [Sem
   defrost count and last defrost duration, the booster heater runtimes, the flow rate, the bivalence and
   limit temperatures and the runtime of the second heat generator. The registers were found with a bus
   scan of a WPL 09 ACS classic. The entities appear on their own.
-- **WPL9: the heating curve of circuit 1 is a writable number**, read and written on the MANAGER (0x480).
+- **WPL9: the heating curve of circuit 1 is a number** in 0.01 steps, read and written on the MANAGER (0x480).
+  The WPM3 does not take a written value over yet, see [docs/WPL9.md](docs/WPL9.md#dhw-and-heating-curve-routing).
 
 ### Changed
 
@@ -31,8 +32,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions: [Sem
 
 - **WPL9: the DHW setpoint numbers get new IDs.** They move from `kessel_canb` to `manager`. Change
   automations and dashboards to the new entities and delete the old
-  `number.*_kessel_canb_einstell_speichersolltemp*` entities in Home Assistant. Try the first write of a
-  DHW setpoint or the heating curve with a small change and compare it with the display.
+  `number.*_kessel_canb_einstell_speichersolltemp*` entities in Home Assistant.
 
 ## [2.10.0] — 2026-12-24
 

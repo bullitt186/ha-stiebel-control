@@ -93,9 +93,14 @@ SG Ready uses the same route.
 The DHW setpoints use 0.5 K steps in Home Assistant, as the WPM stores them
 (et_dec_val: 47.5 is raw 475).
 
-Write acceptance and persistence of the DHW setpoints and the heating curve are
-not yet confirmed on the display. Test with a small change that can be undone on
-the control unit, and compare the read-back with the display.
+Written DHW setpoints are confirmed on the WPM3 display (WPL 09 ACS classic,
+2026-12-29).
+
+**The heating curve write does not work yet.** On 2026-12-29 the frame
+`90 00 fa 01 0e 00 23` (0.35 to the MANAGER) left the display and the MANAGER at
+0.32. MISCHERMODUL_2 (0x601) and BEDIENMODUL_2 (0x301) also answer 0x010e with
+0.32; whether one of them accepts the write is still to be tested. The number uses
+0.01 steps, as the display does.
 
 After the update the numbers `number.<device>_manager_einstell_speichersolltemp`,
 `..._einstell_speichersolltemp2` and `number.<device>_manager_heizkurve_set` appear.

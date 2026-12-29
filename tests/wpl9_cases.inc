@@ -104,6 +104,10 @@ TEST_CASE("WPL9 heating curve is written and read on the MANAGER", "[routes][mqt
     CHECK(kProfileWpl9.heatingCurveWritable());
     CHECK_FALSE(kProfileGeneric.heatingCurveWritable());
     CHECK_FALSE(kProfileWpl18e.heatingCurveWritable());
+    if (std::strcmp(HA_DEVICE_MODEL_STR, "wpl9") != 0) {
+        for (const auto& n : writableNumbers)  // other models keep the table step
+            if (std::strcmp(n.signalName, "HEIZKURVE") == 0) CHECK(writableNumberStep(n) == n.step);
+    }
     if (std::strcmp(HA_DEVICE_MODEL_STR, "wpl9") != 0) return;
     size_t hk1 = WRITABLE_NUMBER_COUNT;
     for (size_t i = 0; i < WRITABLE_NUMBER_COUNT; i++)
@@ -116,6 +120,8 @@ TEST_CASE("WPL9 heating curve is written and read on the MANAGER", "[routes][mqt
     const std::string payload = mqttFindPayload("homeassistant/number/heatingpump/");
     CHECK(payload.find("\"command_topic\":\"heatingpump/MANAGER/HEIZKURVE/set\"") != std::string::npos);
     CHECK(payload.find("\"state_topic\":\"heatingpump/MANAGER/HEIZKURVE/state\"") != std::string::npos);
+    // The WPM3 display sets the curve in 0.01 steps (owner, 2026-12-29).
+    CHECK(payload.find("\"step\":0.01,") != std::string::npos);
 
     // et_cent_val: 0.35 is raw 35 (0x0023); 0x010e needs the extended index frame (0xfa).
     fake_can().sent.clear();
