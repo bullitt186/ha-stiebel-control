@@ -59,6 +59,8 @@ No extra active FET requests or register renaming is added.
 | Raw compressor signal | HEIZMODUL (0x500) | Fresh numeric feedback; physical unit and all operating states remain unverified |
 | Defrost active | HEIZMODUL (0x500) | Unresolved: ten fresh `?` responses and HA `unknown`; this is not an inactive-state confirmation |
 | Date/time, operating selector, EVU lock and summer mode | MANAGER (0x480) | Read feedback; command effects and every state transition are not claimed |
+| Refrigerant pressures, hot gas and evaporator temperature, superheat, fault code, defrost count / duration, booster heater runtimes | HEIZMODUL (0x500) | Answered in the bus scan 2026-12-12 (WPL 09 ACS classic) |
+| Flow rate (`VOLUMENSTROM_WPC7` 0x0673) | KESSEL (0x180) | Bus scan 2026-12-12: raw 1218 = 12.18 l/min |
 | FET room values and buffer bottom | 0x401 / KESSEL (0x180) | Fresh passive feedback; buffer bottom is not an extra polling-table entry |
 
 Receive counts, rather than value changes or retained presence alone, were used
