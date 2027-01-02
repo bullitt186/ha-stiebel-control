@@ -4,7 +4,7 @@
  * The model comes from the build flag -DHA_DEVICE_MODEL=<model> (set from the
  * `device_model` substitution). This file is the only place that looks at it:
  *   - preprocessor switches for the signal table and the language files
- *     (HA_CONTROLLER_WPMW2, HA_CONTROLLER_WPM3, HA_CONTROLLER_WPL9,
+ *     (HA_CONTROLLER_WPMW2, HA_CONTROLLER_WPM3, HA_CONTROLLER_WPL9, HA_CONTROLLER_WPC7,
  *     HA_ELSTER_WPL_FAMILY),
  *   - `kModel`, a constexpr ModelProfile with the capability flags that the
  *     C++ code and the YAML lambdas read instead of comparing model names.
@@ -67,6 +67,10 @@
 #if HA_MODEL_ID == HA_MODEL_ID_wpla7
   #define HA_CONTROLLER_WPLA
 #endif
+// WPC 7: refrigerant pressures on KESSEL 0x0268/0x07a5 in the signal table (#185)
+#if HA_MODEL_ID == HA_MODEL_ID_wpc7
+#define HA_CONTROLLER_WPC7
+#endif
 // WPL family registers (CAN-B models and WPM3) in the signal table
 #if HA_MODEL_ID == HA_MODEL_ID_wpl17 || HA_MODEL_ID == HA_MODEL_ID_wpl23 || \
     HA_MODEL_ID == HA_MODEL_ID_wpl10ac || HA_MODEL_ID == HA_MODEL_ID_wpc7 || \
@@ -97,6 +101,7 @@ struct ModelProfile {
 
     bool wpmProgramLabels = false;    // WPL9 controller mode vocabulary
     bool wpmDisplayCounters = false;  // WPM counter family at 0x514
+    bool wpc7RefrigerantPressure = false;  // KESSEL 0x0268/0x07a5 are pressures in bar (WPC 7, #185)
 
     constexpr bool heatingCurveWritable() const { return canBRoutes || wpmw2WritesVerified; }
 };
@@ -110,6 +115,7 @@ inline constexpr ModelProfile kProfileWpl17  {false, false,   true,  true,  fals
 inline constexpr ModelProfile kProfileWpl18e {true,  false,   false, false, false,  false,    false,    false,        false,   false};
 inline constexpr ModelProfile kProfileTtl33  {true,  true,    false, false, false,  false,    false,    false,        true,    true};
 inline constexpr ModelProfile kProfileWpla7{false, false, true, false, true, false, false, true, false, false, false, true};
+inline constexpr ModelProfile kProfileWpc7{false, false, false, false, false, false, false, false, false, false, false, false, true};
 
 #if HA_MODEL_ID == HA_MODEL_ID_wpl9
 inline constexpr const ModelProfile& kModel = kProfileWpl9;
@@ -123,6 +129,8 @@ inline constexpr const ModelProfile& kModel = kProfileWpl18e;
 inline constexpr const ModelProfile& kModel = kProfileTtl33;
 #elif HA_MODEL_ID == HA_MODEL_ID_wpla7
 inline constexpr const ModelProfile& kModel = kProfileWpla7;
+#elif HA_MODEL_ID == HA_MODEL_ID_wpc7
+inline constexpr const ModelProfile& kModel = kProfileWpc7;
 #else
 inline constexpr const ModelProfile& kModel = kProfileGeneric;
 #endif

@@ -7,6 +7,29 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions: [Sem
 
 ## [Unreleased]
 
+### Added
+
+- `wpc7`: the refrigerant low pressure is shown in bar ("Low Pressure", `MESSSTROM_NIEDERDRUCK`,
+  0x07a5 on KESSEL), checked against the display (8.6 bar at raw 86, 6.8 bar at raw 68). A unit that
+  does not provide the value gets no entity
+  ([#185](https://github.com/bullitt186/ha-stiebel-control/issues/185), thanks to @AlgMi,
+  [#192](https://github.com/bullitt186/ha-stiebel-control/pull/192)).
+
+### Changed
+
+- `wpc7`: the refrigerant high pressure (`MASCHINENDRUCK`, 0x0268) is now shown in bar ("High
+  Pressure"), checked against the display (35.7 bar at raw 357, 21.1 bar at raw 211). It was a raw
+  number without a unit, 10 times the pressure: divide by 10 in templates or automations that used it.
+  The entity ID stays the same
+  ([#185](https://github.com/bullitt186/ha-stiebel-control/issues/185), thanks to @AlgMi,
+  [#192](https://github.com/bullitt186/ha-stiebel-control/pull/192)).
+
+### Upgrade notes
+
+- **WPC 7 (`wpc7`): the refrigerant high pressure changes value and unit.** After flashing, the sensor reports a
+  tenth of the previous number, with unit `bar`. ID and topic stay. Adjust automations, templates and dashboard
+  limits that use the old value.
+
 ## [2.10.0] — 2026-12-24
 
 This release brings energy counters and COP to the WPC 7, the display counters to the WPL-A 07, and the
