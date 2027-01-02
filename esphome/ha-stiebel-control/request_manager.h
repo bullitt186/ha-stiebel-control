@@ -176,7 +176,7 @@ void processSignalRequests() {
             const uint64_t key = r.key[m];
             
             // Check if this signal is overdue (current time >= scheduled time)
-            if (now >= nextRequestTime[key]) {
+            if (millisReached(now, nextRequestTime[key])) {
                 readSignal(member, ei);
                 requestsSentThisIteration++;
                 unsigned long randomDelay = getRandomInRange(0, maxJitter + 1);

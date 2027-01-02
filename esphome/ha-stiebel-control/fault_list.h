@@ -123,13 +123,13 @@ void publishFaultList() {
 // Called every second from common.yaml; pauses during a bus scan.
 void faultListStep() {
     unsigned long now = millis();
-    if (faultList.publishAt && now >= faultList.publishAt) {
+    if (faultList.publishAt && millisReached(now, faultList.publishAt)) {
         faultList.publishAt = 0;
         publishFaultList();
     }
     if (scanState.active || disableCanRequests) return;
     if (faultList.pos < 0) {
-        if (now < faultList.nextCycle) return;
+        if (!millisReached(now, faultList.nextCycle)) return;
         faultList.pos = 0;
     }
     readSignalRaw(&CanMembers[cm_manager], FAULT_FIELD_FIRST + faultList.pos, "FEHLERLISTE");
