@@ -4,4 +4,4 @@
 # ESPHome pins its own paho-mqtt, which the MQTT manifest and smoke tests use.
 esphome==2026.11.3
 yamllint==1.38.0
-clang-format==23.1.5
+clang-format==23.1.8
