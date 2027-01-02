@@ -1,0 +1,21 @@
+#
+#  WPL17 ACS Heat Pump — Model Package (inverter, WPM4 firmware 449-08)
+#
+#  Selects the WPL17 ACS signal request table (SIGNAL_REQUESTS_BASE + WPL17 ICS
+#  rows + inverter block on HEIZMODUL_WPL 0x514). All universal sensors live in
+#  common.yaml.
+#
+#  IMPORTANT: WPL17 ACS needs can_bit_rate: 50kbps in heatingpump.yaml
+#  substitutions (the project default is 20kbps). See the
+#  signal_requests_wpl17acs.h header comment.
+#
+#  VERIFIED ON REAL HARDWARE (WPL17 ACS, CAN-B, 50 kbps). See the
+#  signal_requests_wpl17acs.h header for what is verified and what is optional.
+#
+#  To add a new model, create signal_requests_yourmodel.h and a thin yourmodel.yaml
+#  following this pattern. See CONTRIBUTING.md for full instructions.
+#
+
+esphome:
+  includes:
+    - signal_requests_wpl17acs.h

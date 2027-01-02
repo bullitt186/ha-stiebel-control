@@ -7,6 +7,23 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions: [Sem
 
 ## [Unreleased]
 
+### Added
+
+- **WPL 17 ACS (inverter): new model `wpl17acs`.** The inverter sibling of the WPL 17 ICS classic.
+  Set `device_model: "wpl17acs"` and keep `can_bit_rate: 50kbps` (CAN-B, X1.2). It polls the same
+  comfort-level signals as the WPL 17 ICS plus the inverter data from HEIZMODUL_WPL (0x514): hot
+  gas temperature, high/low pressure (hundredths of bar — on this hardware raw 2217 = 21.59 bar),
+  defrost starts and duration, compressor starts (thousands + remainder pairing) and compressor /
+  aux-heater runtimes. The inverter rows come from the WPL-A 07 table, the closest analog; unconfirmed
+  registers stay commented out until tested on this hardware. Read-only so far: writes are not yet
+  verified for this model. The WPL-family register block of `ElsterTable.h` is enabled for this
+  model (`HA_ELSTER_WPL_FAMILY`) so those rows resolve to real indices, and the pressure sensors are
+  announced with device class *pressure* and unit *bar* (not the type default °C). A new test
+  (`make test-wpl17acs-polling`, also in CI) compiles the actual `wpl17acs` request table and asserts
+  that every row resolves to a real, non-blacklisted index and that the scheduler sends a read for
+  each of them within one polling cycle.
+  ([#191](https://github.com/bullitt186/ha-stiebel-control/issues/191))
+
 ## [2.10.0] — 2026-12-24
 
 This release brings energy counters and COP to the WPC 7, the display counters to the WPL-A 07, and the

@@ -19,7 +19,7 @@ jobs:
     name: Unit Tests (${{ matrix.model }})
     strategy:
       matrix:
-        model: [test_model, wpl9, wpl10ac, wpl13e, wpl17, wpf10, ttl33, wpl18e, wpla7, wpc7]
+        model: [test_model, wpl9, wpl10ac, wpl13e, wpl17, wpf10, ttl33, wpl18e, wpla7, wpc7, wpl17acs]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -42,6 +42,10 @@ jobs:
       - name: Verify WPC7 polling sources
         if: matrix.model == 'wpc7'
         run: make test-wpc7-polling
+
+      - name: Verify WPL 17 ACS polling sources
+        if: matrix.model == 'wpl17acs'
+        run: make test-wpl17acs-polling
 
       - name: Verify test count (regression guard)
         run: |
@@ -140,6 +144,24 @@ jobs:
           restore-keys: esphome-idf-
       - run: cp esphome/ci_secrets.yaml esphome/secrets.yaml
       - run: esphome compile esphome/ci_heatingpump_wpla7.yaml
+
+  compile-wpl17acs:
+    name: Compile WPL 17 ACS (ESP32-S3)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements-ci.txt
+      - name: Cache ESP-IDF toolchain and framework
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/esphome
+          key: esphome-idf-${{ hashFiles('requirements-ci.txt') }}
+          restore-keys: esphome-idf-
+      - run: cp esphome/ci_secrets.yaml esphome/secrets.yaml
+      - run: esphome compile esphome/ci_heatingpump_wpl17acs.yaml
 
   compile-scan:
     name: Compile diagnostic scan firmware (tools/)
