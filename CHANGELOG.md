@@ -7,6 +7,33 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions: [Sem
 
 ## [Unreleased]
 
+### Added
+
+- **WPL9: refrigerant circuit, defrost and more settings in Home Assistant.** The model now polls the
+  refrigerant pressures, hot gas and evaporator temperature, superheat (setpoint and actual), fault code,
+  defrost count and last defrost duration, the booster heater runtimes, the flow rate, the bivalence and
+  limit temperatures and the runtime of the second heat generator. The registers were found with a bus
+  scan of a WPL 09 ACS classic. The entities appear on their own.
+- **WPL9: the heating curve of circuit 1 is a writable number** in 0.01 steps. It is read on the MANAGER (0x480)
+  and written on MISCHERMODUL_2 (0x601), the member that takes the value over, see [docs/WPL9.md](docs/WPL9.md#dhw-and-heating-curve-routing).
+
+### Changed
+
+- **WPL9: DHW setpoints (comfort / ECO) are read and written on the MANAGER (0x480).** The `KESSEL_CANB`
+  numbers did not change the WPM. A bus scan found the WPM's values (50.0 / 47.5 °C) on the MANAGER.
+  See [docs/WPL9.md](docs/WPL9.md#dhw-and-heating-curve-routing).
+
+### Fixed
+
+- **WPL9: DHW setpoints (comfort / ECO) can be set in 0.5 °C steps.** The numbers and the hot water
+  climate offered only whole degrees, while the WPM holds half degrees (47.5 / 55.5 °C in a bus scan).
+
+### Upgrade notes
+
+- **WPL9: the DHW setpoint numbers get new IDs.** They move from `kessel_canb` to `manager`. Change
+  automations and dashboards to the new entities and delete the old
+  `number.*_kessel_canb_einstell_speichersolltemp*` entities in Home Assistant.
+
 ## [2.10.0] — 2026-12-24
 
 This release brings energy counters and COP to the WPC 7, the display counters to the WPL-A 07, and the

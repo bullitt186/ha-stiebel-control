@@ -1877,6 +1877,16 @@ TEST_CASE("WPMW II: IWS values and parameters carry read-only metadata (#52)", "
             // WPL-A 07: corrected after the display check (display 5.6 C at raw 56), see test_kelster.cpp
             if (std::string(r.name) == "VERDAMPFERISTTEMP_KOMPENSIERT") continue;
 #endif
+#if defined(HA_CONTROLLER_WPL9)
+            // WPL9: decoded like WPMW II (ElsterTable.h: tenths of degC, with metadata)
+            if (std::string(r.name) == "VERDAMPFERISTTEMP_KOMPENSIERT") {
+                CHECK(ei->Type == r.type);
+                REQUIRE(meta != nullptr);
+                CHECK(std::string(meta->haDeviceClass) == r.deviceClass);
+                CHECK(std::string(meta->unit) == r.unit);
+                continue;
+            }
+#endif
             CHECK(ei->Type == r.typeOther);
             CHECK(meta == nullptr);
             continue;
@@ -1958,8 +1968,8 @@ TEST_CASE("writableNumbers: WPMW II parameters are only offered on wpl13e and tt
                             "BIVALENTPARALLELTEMPERATUR_WW", "STILLSTANDZEIT", "SW_AUSSENTEMP"}) {
         CHECK(writableNumberApplies(sig) == verified);
     }
-    // The heating curve is also writable on wpl17 (KESSEL_CANB).
-    CHECK(writableNumberApplies("HEIZKURVE") == (verified || model == "wpl17"));
+    // The heating curve is also writable on wpl17 (KESSEL_CANB) and wpl9 (MANAGER).
+    CHECK(writableNumberApplies("HEIZKURVE") == (verified || model == "wpl17" || model == "wpl9"));
     CHECK(writableNumberApplies("EINSTELL_SPEICHERSOLLTEMP"));
 }
 
@@ -2644,7 +2654,7 @@ TEST_CASE("paced writes: values compare as encoded on the bus", "[sgready]") {
 
 TEST_CASE("SG Ready boost baseline is the setpoint read from the manager (#85)", "[sgready]") {
     resetDiscoveryState();
-    if (kModel.canBDhwRoutes) return;              // WPL9 and WPL-A 07 read the setpoints on CAN-B
+    if (kModel.canBDhwRoutes) return;              // WPL-A 07 reads the setpoints on CAN-B
     applySgReadyState(2);                          // no boost active from an earlier test
     pacedWriteCount = 0;
     updateSensor(CanMembers[cm_manager], GetElsterIndex("EINSTELL_SPEICHERSOLLTEMP"), "50.0");
@@ -2777,7 +2787,8 @@ TEST_CASE("model profile: one place decides the model's capabilities (#94)", "[m
     CHECK(kModel.wpmw2 == wpmw2Switch);
     CHECK(kModel.wpmw2 == (m == "wpl13e" || m == "wpl18e" || m == "ttl33"));
     CHECK(kModel.wpmw2WritesVerified == (m == "wpl13e" || m == "ttl33"));
-    CHECK(kModel.canBDhwRoutes == (m == "wpl9" || m == "wpla7"));
+    CHECK(kModel.canBDhwRoutes == (m == "wpla7"));
+    CHECK(kModel.heatingCurveOnManager == (m == "wpl9"));
     CHECK(kModel.canBRoutes == (m == "wpl17"));
     CHECK(kModel.singleHeatingCircuit == (m == "wpl17" || m == "wpla7"));
     CHECK(kModel.perMemberEnergy == (m == "wpl17"));

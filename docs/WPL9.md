@@ -52,12 +52,15 @@ No extra active FET requests or register renaming is added.
 | Outside, DHW actual, heat-pump flow and heating pressure | KESSEL (0x180) | Fresh valid feedback; exact physical measuring points depend on the installation |
 | Kessel/auxiliary targets and effective DHW target | KESSEL (0x180) | Generic target labels are not an exact WPM display mapping |
 | Return, room targets, Kessel target and effective DHW target | MANAGER (0x480) | Fresh feedback; KESSEL return produced invalid -255 |
-| Editable DHW settings 1/2 | KESSEL_CANB (0x201) | Fresh 50/45 degree C feedback; write acceptance has not been tested |
+| Editable DHW settings 1/2 (comfort / ECO) | MANAGER (0x480) | Bus scan 2026-12-06: 50.0 / 47.5 degree C; earlier KESSEL_CANB (0x201) writes did not change the WPM |
+| Heating curve HK1 (`HEIZKURVE` 0x010e) | MANAGER (0x480) | Bus scan 2026-12-06: 0.32 (KESSEL answered 0.00); writes go to MISCHERMODUL_2 (0x601), see below |
 | Compressor-1 heating/cooling runtime | HEIZMODUL (0x500) | Whole-hour values 6129/2803 reached MQTT and HA; display-label mapping remains to be compared |
 | Electrical/heat energy counters | HEIZMODUL (0x500) | Fresh valid counter responses, including zero; meter accuracy is not independently calibrated |
 | Raw compressor signal | HEIZMODUL (0x500) | Fresh numeric feedback; physical unit and all operating states remain unverified |
 | Defrost active | HEIZMODUL (0x500) | Unresolved: ten fresh `?` responses and HA `unknown`; this is not an inactive-state confirmation |
 | Date/time, operating selector, EVU lock and summer mode | MANAGER (0x480) | Read feedback; command effects and every state transition are not claimed |
+| Refrigerant pressures, hot gas and evaporator temperature, superheat, fault code, defrost count / duration, booster heater runtimes | HEIZMODUL (0x500) | Answered in the bus scan 2026-12-12 (WPL 09 ACS classic) |
+| Flow rate (`VOLUMENSTROM_WPC7` 0x0673) | KESSEL (0x180) | Bus scan 2026-12-12: raw 1218 = 12.18 l/min |
 | FET room values and buffer bottom | 0x401 / KESSEL (0x180) | Fresh passive feedback; buffer bottom is not an extra polling-table entry |
 
 Receive counts, rather than value changes or retained presence alone, were used
@@ -69,23 +72,38 @@ KESSELSOLLTEMP is a generic CAN name. Its 0.1 degree changes are compatible with
 a weather-dependent calculated target; they do not establish an actual-temperature
 measurement. The exact WPM target association remains a separate display check.
 
-## DHW routing and migration
+## DHW and heating curve routing
 
 | Register | Write | Immediate readback | Discovery state / polling |
 | --- | --- | --- | --- |
-| EINSTELL_SPEICHERSOLLTEMP (0x0013) | 0x201 | 0x201 | 0x201, ten minutes |
-| EINSTELL_SPEICHERSOLLTEMP2 (0x0a06) | 0x201 | 0x201 | 0x201, ten minutes |
+| EINSTELL_SPEICHERSOLLTEMP (0x0013) | 0x480 | 0x480 | 0x480, ten minutes |
+| EINSTELL_SPEICHERSOLLTEMP2 (0x0a06) | 0x480 | 0x480 | 0x480, ten minutes |
+| HEIZKURVE (0x010e) | 0x601 | 0x480 | 0x480, ten minutes |
 
-Both use normal generated headers (write 40,01; read 41,01). Fresh responses reach
-the exact CAN-B state topics advertised by discovery. MANAGER, KESSEL_CANB and
-WPL9-only KESSEL command aliases share the route resolver. Other model routes are
-preserved. SG Ready uses this DHW route while preserving room-target handling
-and the adapter's existing readback delay.
+The DHW setpoints first used KESSEL_CANB (0x201). The owner found that the
+`KESSEL_CANB` numbers had no effect on the WPM. A table bus scan on 2026-12-06
+read the WPM's own values on the MANAGER: DHW comfort 50.0, DHW ECO 47.5 and
+heating curve 0.32. The KESSEL answered 55.5 for 0x0013 and 0.00 for the heating
+curve; no member 0x201 answered in that scan. The ISG Modbus integration exposes
+the same three settings on the WPM (`comfort_temperature_dhw`, `eco_temperature_dhw`,
+`heating_curve_rise_hk_1`). The WPL9 profile now reads all three on the
+MANAGER, the member that already carries the room setpoints and the operating mode,
+and writes the two DHW setpoints there. SG Ready uses the same route.
 
-No setpoints were changed during validation. Write acceptance, persistence,
-SG Ready boost/restore and cooling control remain untested on hardware. The
-separate SPEICHERSOLLTEMP register is not assumed interchangeable with either
-editable EINSTELL register; KESSEL and MANAGER values are not aliased.
+The DHW setpoints use 0.5 K steps in Home Assistant, as the WPM stores them
+(et_dec_val: 47.5 is raw 475).
+
+Written DHW setpoints are confirmed on the WPM3 display (WPL 09 ACS classic,
+2026-12-29).
+
+The heating curve is written on MISCHERMODUL_2 (0x601). Tests on the same unit,
+2026-12-29: the MANAGER ignored a write of 0.35; MISCHERMODUL_2 took 0.33 and the
+MANAGER and the display then showed 0.33 as well. The number uses 0.01 steps, as the display does.
+
+After the update the numbers `number.<device>_manager_einstell_speichersolltemp`,
+`..._einstell_speichersolltemp2` and `number.<device>_manager_heizkurve_set` appear.
+The old `kessel_canb` numbers stay in Home Assistant as retained discoveries; delete
+them in the MQTT integration or clear their retained config topics.
 
 Model selection changes the main device identifier from stiebel_eltron_wpl10ac
 to stiebel_eltron_wpl9. Old retained MANAGER/KESSEL discoveries can coexist with

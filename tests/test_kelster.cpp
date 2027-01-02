@@ -453,10 +453,9 @@ TEST_CASE("other models keep the upstream types of the rows corrected for the WP
     // Upstream main (4b18bc1): type 0 = et_default without metadata
     // A row that a model does not have (the WPL family rows are not in every table) has nothing to keep.
     struct Keep { unsigned short index; unsigned type; };
-#if defined(HA_CONTROLLER_WPMW2)
-    const unsigned t07a6 = et_cent_val, t07a9 = et_dec_val;   // WPMW II rows
-#elif defined(HA_CONTROLLER_WPL9)
-    const unsigned t07a6 = et_cent_val, t07a9 = et_default;  // pressures in bar (#195)
+#if defined(HA_CONTROLLER_WPMW2) || defined(HA_CONTROLLER_WPL9)
+    // WPMW II rows; WPL9 decodes the refrigerant circuit the same way (ElsterTable.h, pressures #195)
+    const unsigned t07a6 = et_cent_val, t07a9 = et_dec_val;
 #else
     const unsigned t07a6 = et_dec_val, t07a9 = et_default;
 #endif

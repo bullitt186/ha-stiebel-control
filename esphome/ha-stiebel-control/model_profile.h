@@ -50,7 +50,8 @@
 #if HA_MODEL_ID == HA_MODEL_ID_wpl9 || HA_MODEL_ID == HA_MODEL_ID_wpla7
 #define HA_HAS_WPM_DISPLAY_COUNTERS
 #endif
-// WPL9 only: refrigerant pressures in the signal table (#195)
+// WPL9 only: refrigerant circuit of the HEIZMODUL in the signal table (pressures #195, superheat,
+// evaporator temperature), decoded like the WPMW II / WPL-A rows
 #if HA_MODEL_ID == HA_MODEL_ID_wpl9
 #define HA_CONTROLLER_WPL9
 #endif
@@ -97,13 +98,17 @@ struct ModelProfile {
 
     bool wpmProgramLabels = false;    // WPL9 controller mode vocabulary
     bool wpmDisplayCounters = false;  // WPM counter family at 0x514
+    bool heatingCurveOnManager = false;  // heating curve HK1 read on the MANAGER, written on 0x601 (WPL9)
+    bool dhwHalfDegreeStep = false;      // DHW setpoints in 0.5 K steps (WPL9: WPM holds 47.5 / 55.5)
 
-    constexpr bool heatingCurveWritable() const { return canBRoutes || wpmw2WritesVerified; }
+    constexpr bool heatingCurveWritable() const {
+        return canBRoutes || wpmw2WritesVerified || heatingCurveOnManager;
+    }
 };
 
 //                                       wpmw2  verified single canB   canBDhw perMember ignoreIws dhwActualCanb kesselVd kesselDefrost
 inline constexpr ModelProfile kProfileGeneric{false, false,   false, false, false,  false,    false,    false,        false,   false};
-inline constexpr ModelProfile kProfileWpl9{false, false, false, false, true, false, false, false, false, false, true, true};
+inline constexpr ModelProfile kProfileWpl9{false, false, false, false, false, false, false, false, false, false, true, true, true, true};
 inline constexpr ModelProfile kProfileWpl13e {true,  true,    false, false, false,  false,    true,     false,        false,   false};
 inline constexpr ModelProfile kProfileWpl17  {false, false,   true,  true,  false,  true,     false,    false,        false,   false};
 // WPL18E polls the wpl13e table; WPMW II writes are not checked on its display yet
